@@ -12,7 +12,8 @@ const ITEMS = [
   { ep:6, date:"2026-11-18T12:00", cats:["주방"], name:"조앤제이 국산 김장매트", desc:"테두리 있어서 양념 안 튀어요, 10~100포기 사이즈", img:"img/ep06.jpg", url:"https://link.coupang.com/a/iEpUmrKynk" },
   { ep:7, date:"2026-11-20T12:00", cats:["주방","정리"], name:"88그로스 진공 밀폐용기 5종 + 전동펌프", desc:"뚜껑에 펌프 대고 꾹, 공기 빼서 보관", img:"img/ep07.jpg", url:"https://link.coupang.com/a/iF0zM4ombc" },
   { ep:8, date:"2026-11-25T12:00", cats:["욕실","청소"], name:"대쉬 틈세척 틈새브러시", desc:"L자 솔로 타일 줄눈·벽 모서리까지 한 번에", img:"img/ep08.jpg", url:"https://link.coupang.com/a/iPu9jFoByK" },
-  { ep:9, date:"2026-11-27T12:00", cats:["정리"], name:"끌리온 20m 대용량 문풍지", desc:"창틀 틈에 쏙 끼워 붙이는 웃풍 바람막이", img:"img/ep09.jpg", url:"https://link.coupang.com/a/iVLRIGxhxk" }
+  { ep:9, date:"2026-11-27T12:00", cats:["정리"], name:"끌리온 20m 대용량 문풍지", desc:"창틀 틈에 쏙 끼워 붙이는 웃풍 바람막이", img:"img/ep09.jpg", url:"https://link.coupang.com/a/iVLRIGxhxk" },
+  { ep:10, date:"2026-12-04T12:00", cats:["주방"], name:"아이앤어스 1종 발포세정제 30p", desc:"텀블러·젖병에 한 알 퐁, 보글보글 세척", img:"img/ep10.jpg", url:"https://link.coupang.com/a/i9EnSOB7Wn" }
 ];
 
 const TIPS = [
