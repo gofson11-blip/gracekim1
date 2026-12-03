@@ -46,6 +46,68 @@ EPISODES = {
             (35.8, "ep2_5_reels.png", None),
         ],
     },
+    "ep3": {
+        "audio": "ep3_narration.mp3",
+        "title": ["올드보이 복도 싸움이", "한 컷으로 찍힌 이유"],
+        "scenes": [
+            (0.0, "ep3_3_hammer.png", None),
+            (4.48, "ep3_1_corridor.png", None),
+            (9.36, "ep3_4_side.png", None),
+            (15.44, "ep3_5_blur.png", None),
+            (20.08, "ep3_4_side.png", None),
+            (31.44, "ep3_2_room.png", None),
+            (38.48, "ep3_1_corridor.png", None),
+        ],
+    },
+    "ep4": {
+        "audio": "ep4_narration.mp3",
+        "title": ["결말에서 뒤통수 맞는", "한국영화 3편"],
+        "scenes": [
+            (0.0, "ep2_1_theater.png", None),
+            (6.16, "ep4_1_bus.png", "1  마더 (2009) · 봉준호"),
+            (16.32, "ep4_2_village.png", "2  곡성 (2016) · 나홍진"),
+            (26.32, "ep4_3_hallway.png", "3  기억의 밤 (2017) · 장항준"),
+            (35.92, "ep2_5_reels.png", None),
+        ],
+    },
+    "ep5": {
+        "audio": "ep5_narration.mp3",
+        "title": ["헤어질 결심이", "바다에서 끝나는 이유"],
+        "scenes": [
+            (0.0, "ep5_1_peak.png", None),
+            (4.16, "ep5_2_coast.png", None),
+            (7.44, "ep5_1_peak.png", None),
+            (13.28, "ep5_2_coast.png", None),
+            (17.28, "ep5_3_tide.png", None),
+            (19.12, "ep5_5_hole.png", None),
+            (27.28, "ep5_4_lake.png", None),
+            (36.92, "ep5_3_tide.png", None),
+        ],
+    },
+    "ep6": {
+        "audio": "ep6_narration.mp3",
+        "title": ["비 오는 날", "꼭 봐야 할 영화 3편"],
+        "scenes": [
+            (0.0, "ep6_1_window.png", None),
+            (5.04, "ep6_2_jacket.png", "1  클래식 (2003) · 곽재용"),
+            (15.28, "ep6_3_gazebo.png", "2  언어의 정원 (2013) · 신카이 마코토"),
+            (26.4, "ep6_4_boat.png", "3  노트북 (2004) · 닉 카사베츠"),
+            (34.64, "ep6_5_cozy.png", None),
+        ],
+    },
+    "ep7": {
+        "audio": "ep7_narration.mp3",
+        "title": ["살인의 추억 마지막,", "송강호가 우리를 본 이유"],
+        "scenes": [
+            (0.0, "ep7_4_cinema.png", None),
+            (9.4, "ep7_1_field.png", None),
+            (14.32, "ep7_3_road.png", None),
+            (18.08, "ep7_2_station.png", None),
+            (24.28, "ep7_4_cinema.png", None),
+            (34.16, "ep7_1_field.png", None),
+            (38.8, "ep7_4_cinema.png", None),
+        ],
+    },
 }
 
 
