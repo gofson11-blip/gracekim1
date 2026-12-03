@@ -108,6 +108,30 @@ EPISODES = {
             (38.8, "ep7_4_cinema.png", None),
         ],
     },
+    "ep8": {
+        "audio": "ep8_narration.mp3",
+        "title": ["아가씨는 왜", "두 번 봐야 할까"],
+        "scenes": [
+            (0.0, "ep8_1_mansion.png", None),
+            (7.52, "ep8_2_library.png", None),
+            (15.52, "ep8_3_mirror.png", None),
+            (21.04, "ep8_4_gloves.png", None),
+            (28.64, "ep8_3_mirror.png", None),
+            (35.8, "ep8_2_library.png", None),
+            (42.32, "ep8_5_blossom.png", None),
+        ],
+    },
+    "ep9": {
+        "audio": "ep9_narration.mp3",
+        "title": ["부산행 재밌게 봤다면", "꼭 봐야 할 K-좀비 3편"],
+        "scenes": [
+            (0.0, "ep9_1_train.png", None),
+            (4.32, "ep9_2_station.png", "1  서울역 (2016) · 연상호"),
+            (14.96, "ep9_3_palace.png", "2  킹덤 (2019) · 넷플릭스 시리즈"),
+            (25.44, "ep9_4_class.png", "3  지금 우리 학교는 (2022) · 넷플릭스 시리즈"),
+            (34.48, "ep9_1_train.png", None),
+        ],
+    },
 }
 
 
