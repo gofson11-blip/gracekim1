@@ -6,6 +6,7 @@ import json
 import subprocess
 from PIL import Image, ImageDraw, ImageFilter
 
+import sys
 import render_long as L
 
 W, H, FPS = 1080, 1920, 30
@@ -13,12 +14,20 @@ CUT = 40.45          # "…뒤집어 놓았습니다." 까지
 END = 3.5            # 엔드카드
 TITLE = ["10년 다닌 회사에서", "잘린 날"]
 SCENES = [(0.0, "s_box"), (11.6, "s_handover"), (18.75, "s_mail"), (26.5, "s_audit"), (34.6, "s_fired")]
+EP = sys.argv[1] if len(sys.argv) > 1 else "pilot"
+END_Q = "그 메일에 뭐가 있었을까?"
+if EP == "ep2":
+    CUT = 37.3
+    TITLE = ["병원비 다 냈다던", "시누이의 정체"]
+    SCENES = [(0.0, "e_rain"), (14.9, "e_envelope"), (22.3, "e_living1"), (29.9, "e_pale")]
+    END_Q = "그 통장에 뭐가 찍혀 있었을까?"
+    L.EP_ASSETS = L.ROOT / "ep2" / "assets"
 IW, IH = 1080, 608
 IY = 640
 
 
 def bg_of(name):
-    src = Image.open(L.ASSETS / f"{name}.png").convert("RGB")
+    src = Image.open(L.img_path(name)).convert("RGB")
     b = L.cover(src, W, H).filter(ImageFilter.GaussianBlur(40))
     return Image.blend(b, Image.new("RGB", (W, H), (0, 0, 0)), 0.55)
 
@@ -26,7 +35,7 @@ def bg_of(name):
 class S:
     def __init__(self, name, i):
         self.bg = bg_of(name)
-        self.big = L.cover(Image.open(L.ASSETS / f"{name}.png").convert("RGB"), int(IW * 1.1), int(IH * 1.1))
+        self.big = L.cover(Image.open(L.img_path(name)).convert("RGB"), int(IW * 1.1), int(IH * 1.1))
         self.zin = i % 2 == 0
 
     def frame(self, p):
@@ -75,16 +84,18 @@ def endcard():
     m = Image.new("L", (560, 560), 0); ImageDraw.Draw(m).ellipse([0, 0, 559, 559], fill=255)
     im.paste(logo, (W // 2 - 280, 520), m)
     d = ImageDraw.Draw(im)
-    for t, y, s, c in [("그 메일에 뭐가 있었을까?", 1240, 64, L.WHITE), ("풀버전은 아래 영상 링크에서", 1360, 76, L.YELLOW)]:
+    for t, y, s, c in [(END_Q, 1240, 64, L.WHITE), ("풀버전은 아래 영상 링크에서", 1360, 76, L.YELLOW)]:
         L.draw_text(d, (W - L.text_w(t, 900, s)) / 2, y, t, 900, s, c, stroke=4)
     return im
 
 
 def main():
-    words = [w for w in json.loads((L.ROOT / "words.json").read_text())["1"] if w[2] <= CUT + 0.01]
+    wf = L.ROOT / "ep2" / "words.json" if EP == "ep2" else L.ROOT / "words.json"
+    words = [w for w in json.loads(wf.read_text())["1"] if w[2] <= CUT + 0.01]
     total = CUT + END
-    wav = L.OUT / "short1_audio.wav"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(L.ASSETS / "narr_1.mp3"), "-af",
+    tag = "short1" if EP == "pilot" else f"{EP}_short"
+    wav = L.OUT / f"{tag}_audio.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str((L.EP_ASSETS or L.ASSETS) / "narr_1.mp3"), "-af",
                     f"atrim=0:{CUT},afade=t=out:st={CUT-0.3}:d=0.3,apad,atrim=0:{total},loudnorm=I=-14:TP=-1.5:LRA=11",
                     "-ar", "44100", "-ac", "2", str(wav)], check=True)
     scenes = [S(n, i) for i, (_, n) in enumerate(SCENES)]
@@ -92,7 +103,7 @@ def main():
     ends = starts[1:] + [CUT]
     chunks = L.chunk_words(words, max_chars=16)
     ov, ec = overlay(), endcard()
-    out = L.OUT / "short1.mp4"
+    out = L.OUT / f"{tag}.mp4"
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", str(wav), "-c:v", "libx264",
                            "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
