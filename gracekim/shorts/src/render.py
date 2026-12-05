@@ -13,9 +13,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 OUT = ROOT / "output"
-FONT_DIR = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "src" / "fonts"
+FONT_DIR = Path(sys.argv[2]) if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else ROOT / "src" / "fonts"
 
 W, H, FPS = 1080, 1920, 30
+FULL = "--v2" in sys.argv  # 후킹 개선 레이아웃
 BOX_Y, BOX_H = 560, 608  # 16:9 이미지 영역
 XFADE = 0.35
 WHITE = (245, 242, 235)
@@ -215,7 +216,9 @@ class Scene:
         self.tall = src.width / src.height < 1.2
         bg = cover(src, W, H).filter(ImageFilter.GaussianBlur(40))
         self.bg = Image.blend(bg, Image.new("RGB", (W, H), (8, 8, 12)), 0.55)
-        if self.tall:  # 세로형 이미지는 상단 제목 아래를 크게 채움
+        if FULL:  # v2: 화면을 꽉 채우는 큰 이미지 (작은 가로 그림 = 재업로드처럼 보여 스와이프 유발)
+            self.box = (0, 300, W, 1500)
+        elif self.tall:  # 세로형 이미지는 상단 제목 아래를 크게 채움
             self.box = (0, BOX_Y - 40, W, 1180)
         else:
             self.box = (0, BOX_Y, W, BOX_Y + BOX_H)
@@ -231,7 +234,16 @@ class Scene:
         y0 = (self.big.height - ch) / 2
         crop = self.big.resize((bw, bh), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
         im = self.bg.copy()
-        im.paste(crop, self.box[:2])
+        if FULL:
+            m = Image.new("L", (bw, bh), 255)
+            md = ImageDraw.Draw(m)
+            for i in range(160):
+                a = int(255 * i / 160)
+                md.line([(0, i), (bw, i)], fill=a)
+                md.line([(0, bh - 1 - i), (bw, bh - 1 - i)], fill=a)
+            im.paste(crop, self.box[:2], m)
+        else:
+            im.paste(crop, self.box[:2])
         if self.label:
             ov = Image.new("RGBA", (bw, 170), (0, 0, 0, 0))
             od = ImageDraw.Draw(ov)
@@ -318,7 +330,7 @@ def render(ep):
     starts = [c[0][1] for c in chunks]
 
     OUT.mkdir(exist_ok=True)
-    out = OUT / f"{ep}.mp4"
+    out = OUT / (f"{ep}_v2.mp4" if FULL else f"{ep}.mp4")
     ff = subprocess.Popen([
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -334,6 +346,10 @@ def render(ep):
         i = max(k for k, (st, _) in enumerate(scenes) if st <= t)
         st, sc = scenes[i]
         frame = sc.frame((t - st) / max(ends[i] - st, 0.1))
+        if FULL and t < 0.6:  # 첫 0.6초 펀치인 줌
+            z = 1.18 - 0.18 * (t / 0.6)
+            cw, ch = W / z, H / z
+            frame = frame.resize((W, H), Image.BILINEAR, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
         if i > 0 and t - st < XFADE:  # 이전 장면과 크로스페이드
             pst, psc = scenes[i - 1]
             prev = psc.frame(min(1.0, (t - pst) / max(ends[i - 1] - pst, 0.1)))
