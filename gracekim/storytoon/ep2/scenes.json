@@ -1,0 +1,11 @@
+{"gap": 1.8, "end_hold": 12.0,
+ "scenes": [
+  [1, null, "e_rain"], [1, "봉투", "e_envelope"], [1, "그분이", "e_rain"], [1, "그리고", "e_pale"], [1, "안녕하세요,", "s_desk"],
+  [2, null, "e_hospital"], [2, "시누이", "e_photo"], [2, "남편", "e_hospital"],
+  [3, null, "e_living1"], [3, "수진", "e_grab"], [3, "그날", "e_kitchen"],
+  [4, null, "e_drawer"], [4, "제", "e_rain"], [4, "저는", "e_envelope"], [4, "숫자는,", "s_calc"],
+  [5, null, "s_receipts"], [5, "첫", "e_card"], [5, "두", "e_transfer"], [5, "서른여섯", "s_sheet"], [5, "저는", "s_calc"],
+  [6, null, "e_table"], [6, "표를", "e_pale"], [6, "그때", "e_diary"], [6, "그리고", "e_husband"],
+  [7, null, "s_desk"], [7, "그리고", "e_hospital"], [7, "며칠", "e_couple"], [7, "그날", "e_umbrella"],
+  [8, null, "s_sunset"]
+ ]}

@@ -79,9 +79,18 @@ def cover(img, w, h):
     return r.crop((x, y, x + w, y + h))
 
 
+EP_ASSETS = None  # 에피소드 폴더(ep2 등)를 쓰면 그 assets를 먼저 찾음
+
+
+def img_path(name):
+    if EP_ASSETS and (EP_ASSETS / f"{name}.png").exists():
+        return EP_ASSETS / f"{name}.png"
+    return ASSETS / f"{name}.png"
+
+
 class Scene:
     def __init__(self, name, idx):
-        src = Image.open(ASSETS / f"{name}.png").convert("RGB")
+        src = Image.open(img_path(name)).convert("RGB")
         self.big = cover(src, int(W * 1.1), int(H * 1.1))
         self.zin = idx % 2 == 0
         self.pan = [(-1, 0), (1, 0), (0, -1), (0, 1)][idx % 4]
@@ -150,13 +159,22 @@ def tag_layer():
 
 
 def main(name):
-    words = json.loads((ROOT / "words.json").read_text())
+    global EP_ASSETS, GAP, END_HOLD, SCENES
+    epdir = ROOT / name
+    if epdir.is_dir():  # 에피소드 폴더: words.json, scenes.json, assets/
+        EP_ASSETS = epdir / "assets"
+        cfg = json.loads((epdir / "scenes.json").read_text())
+        GAP, END_HOLD = cfg.get("gap", GAP), cfg.get("end_hold", END_HOLD)
+        SCENES = [tuple(x) for x in cfg["scenes"]]
+        words = json.loads((epdir / "words.json").read_text())
+    else:
+        words = json.loads((ROOT / "words.json").read_text())
     secs = sorted(int(k) for k in words)
     # 섹션 시작 오프셋
     offs, t = {}, 0.0
     parts = []
     for s in secs:
-        a = ASSETS / f"narr_{s}.mp3"
+        a = (EP_ASSETS or ASSETS) / f"narr_{s}.mp3"
         d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                            "-of", "csv=p=0", str(a)]))
         offs[s] = t
