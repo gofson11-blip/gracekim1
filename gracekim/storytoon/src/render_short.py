@@ -1,0 +1,123 @@
+"""오늘의 반격 쇼츠 티저: 롱폼 1섹션 앞부분 → 1080x1920 MP4 (크레딧 없이 기존 소스 재사용).
+
+사용법: python3 src/render_short.py
+"""
+import json
+import subprocess
+from PIL import Image, ImageDraw, ImageFilter
+
+import render_long as L
+
+W, H, FPS = 1080, 1920, 30
+CUT = 40.45          # "…뒤집어 놓았습니다." 까지
+END = 3.5            # 엔드카드
+TITLE = ["10년 다닌 회사에서", "잘린 날"]
+SCENES = [(0.0, "s_box"), (11.6, "s_handover"), (18.75, "s_mail"), (26.5, "s_audit"), (34.6, "s_fired")]
+IW, IH = 1080, 608
+IY = 640
+
+
+def bg_of(name):
+    src = Image.open(L.ASSETS / f"{name}.png").convert("RGB")
+    b = L.cover(src, W, H).filter(ImageFilter.GaussianBlur(40))
+    return Image.blend(b, Image.new("RGB", (W, H), (0, 0, 0)), 0.55)
+
+
+class S:
+    def __init__(self, name, i):
+        self.bg = bg_of(name)
+        self.big = L.cover(Image.open(L.ASSETS / f"{name}.png").convert("RGB"), int(IW * 1.1), int(IH * 1.1))
+        self.zin = i % 2 == 0
+
+    def frame(self, p):
+        z = 1 + 0.08 * (p if self.zin else 1 - p)
+        cw, ch = IW / z, IH / z
+        x0, y0 = (self.big.width - cw) / 2, (self.big.height - ch) / 2
+        im = self.bg.copy()
+        im.paste(self.big.resize((IW, IH), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch)), (0, IY))
+        return im
+
+
+def overlay():
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    logo = Image.open(L.ASSETS / "branding" / "logo.webp").convert("RGBA").resize((120, 120), Image.LANCZOS)
+    m = Image.new("L", (120, 120), 0); ImageDraw.Draw(m).ellipse([0, 0, 119, 119], fill=255)
+    ov.paste(logo, (W // 2 - 60, 150), m)
+    for i, (t, c, s) in enumerate([(TITLE[0], L.WHITE, 76), (TITLE[1], L.YELLOW, 104)]):
+        tw = L.text_w(t, 900, s)
+        L.draw_text(d, (W - tw) / 2, 400 + i * 130, t, 900, s, c, stroke=6)
+    return ov
+
+
+def caption(chunk, active, cache={}):
+    key = (id(chunk), active)
+    if key in cache:
+        return cache[key]
+    texts = [w[0] for w in chunk]
+    size = 64
+    while L.text_w(" ".join(texts), 900, size) > W - 120:
+        size -= 4
+    ov = Image.new("RGBA", (W, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    tw = L.text_w(" ".join(texts), 900, size)
+    x = (W - tw) / 2
+    for i, t in enumerate(texts):
+        x = L.draw_text(d, x, 100, t, 900, size, L.YELLOW if i == active else L.WHITE, stroke=5)
+        x += L.text_w(" ", 900, size)
+    cache[key] = ov
+    return ov
+
+
+def endcard():
+    im = Image.new("RGB", (W, H), (8, 8, 8))
+    logo = Image.open(L.ASSETS / "branding" / "logo.webp").convert("RGB").resize((560, 560), Image.LANCZOS)
+    m = Image.new("L", (560, 560), 0); ImageDraw.Draw(m).ellipse([0, 0, 559, 559], fill=255)
+    im.paste(logo, (W // 2 - 280, 520), m)
+    d = ImageDraw.Draw(im)
+    for t, y, s, c in [("그 메일에 뭐가 있었을까?", 1240, 64, L.WHITE), ("풀버전은 아래 영상 링크에서", 1360, 76, L.YELLOW)]:
+        L.draw_text(d, (W - L.text_w(t, 900, s)) / 2, y, t, 900, s, c, stroke=4)
+    return im
+
+
+def main():
+    words = [w for w in json.loads((L.ROOT / "words.json").read_text())["1"] if w[2] <= CUT + 0.01]
+    total = CUT + END
+    wav = L.OUT / "short1_audio.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(L.ASSETS / "narr_1.mp3"), "-af",
+                    f"atrim=0:{CUT},afade=t=out:st={CUT-0.3}:d=0.3,apad,atrim=0:{total},loudnorm=I=-14:TP=-1.5:LRA=11",
+                    "-ar", "44100", "-ac", "2", str(wav)], check=True)
+    scenes = [S(n, i) for i, (_, n) in enumerate(SCENES)]
+    starts = [s for s, _ in SCENES]
+    ends = starts[1:] + [CUT]
+    chunks = L.chunk_words(words, max_chars=16)
+    ov, ec = overlay(), endcard()
+    out = L.OUT / "short1.mp4"
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", str(wav), "-c:v", "libx264",
+                           "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                           "-t", f"{total:.2f}", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+    ci = 0
+    for f in range(int(total * FPS)):
+        t = f / FPS
+        if t >= CUT:
+            ff.stdin.write(ec.tobytes()); continue
+        i = max(k for k in range(len(starts)) if starts[k] <= t)
+        p = (t - starts[i]) / (ends[i] - starts[i])
+        im = scenes[i].frame(p)
+        if i + 1 < len(starts) and t > ends[i] - 0.4:
+            im = Image.blend(im, scenes[i + 1].frame(0), (t - ends[i] + 0.4) / 0.4)
+        im = im.convert("RGBA"); im.alpha_composite(ov)
+        while ci + 1 < len(chunks) and chunks[ci + 1][0][1] <= t:
+            ci += 1
+        c = chunks[ci]
+        if c[0][1] - 0.05 <= t <= c[-1][2] + 0.6:
+            act = max((k for k, w in enumerate(c) if w[1] <= t), default=0)
+            im.alpha_composite(caption(c, act), (0, 1320))
+        ff.stdin.write(im.convert("RGB").tobytes())
+    ff.stdin.close(); ff.wait()
+    print(out, total)
+
+
+if __name__ == "__main__":
+    main()
