@@ -1,4 +1,4 @@
-{"gap": 1.8, "end_hold": 12.0,
+{"gap": 1.8, "end_hold": 14.0,
  "scenes": [
   [1, null, "c_enter"], [1, "상자", "c_beans"], [1, "그분이", "c_enter"], [1, "그리고", "c_offer"], [1, "안녕하세요,", "s_desk"],
   [2, null, "c_open"], [2, "손님", "c_counter"], [2, "처음", "c_open"],
