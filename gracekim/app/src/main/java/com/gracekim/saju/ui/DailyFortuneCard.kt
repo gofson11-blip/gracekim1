@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,14 +41,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gracekim.saju.core.DailyDetail
 import com.gracekim.saju.core.DailyFortune
 import com.gracekim.saju.core.Detail
 import com.gracekim.saju.core.SajuChart
+import com.gracekim.saju.data.BokStore
+import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun DailyFortuneCard(chart: SajuChart) {
+fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
     val today = LocalDate.now()
     var selectedDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     val date = LocalDate.ofEpochDay(selectedDay)
@@ -140,8 +147,76 @@ fun DailyFortuneCard(chart: SajuChart) {
                     fontWeight = FontWeight.SemiBold,
                 )
             }
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            DailyDetailSection(chart, date, bokTick, onBokChanged)
         }
     }
+}
+
+/** 복주머니 1개로 여는 상세 운세 */
+@Composable
+private fun DailyDetailSection(chart: SajuChart, date: LocalDate, bokTick: Int, onBokChanged: () -> Unit) {
+    val context = LocalContext.current
+    val bok = remember { BokStore(context) }
+    val personKey = personKeyOf(chart)
+    var tick by remember { mutableIntStateOf(0) }
+    val unlocked = remember(date, personKey, bokTick, tick) { bok.isDailyUnlocked(date, personKey) }
+    val count = remember(bokTick, tick) { bok.state().count }
+
+    Text("🔮 상세 운세", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    if (!unlocked) {
+        Text(
+            "⏰ 시간대별 운세 · 💕💰💼 연애·금전·직장 자세히 · 🍀 행운 아이템과 피할 것 · 👥 잘 맞는 띠와 조심할 띠",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val enough = count >= BokStore.DAILY_COST
+        Button(
+            onClick = {
+                if (bok.unlockDaily(date, personKey)) {
+                    tick++
+                    onBokChanged()
+                } else {
+                    Toast.makeText(context, "복주머니가 부족해요. 아래 복주머니 카드에서 출석 체크나 광고 보기로 모아 보세요!", Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("🧧 복주머니 ${BokStore.DAILY_COST}개로 열기 (보유 ${count}개)")
+        }
+        if (!enough) {
+            Text(
+                "복주머니는 매일 출석 체크(+1)와 광고 보기(+2)로 모을 수 있어요.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+
+    val d = remember(chart, date) { DailyDetail.of(chart, date) }
+    Text("⏰ 시간대별 운세", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    d.periods.forEach { p ->
+        Column {
+            Text(
+                "${p.name} (${p.hours})  " + "★".repeat(p.stars) + "☆".repeat(5 - p.stars),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(p.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    Text("💕 연애", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(d.love, style = MaterialTheme.typography.bodyMedium)
+    Text("💰 금전", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(d.money, style = MaterialTheme.typography.bodyMedium)
+    Text("💼 직장·학업", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(d.work, style = MaterialTheme.typography.bodyMedium)
+    Text("🍀 행운 아이템  ${d.luckyItems.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+    Text("🚫 피할 것  ${d.avoid.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+    Text("👥 잘 맞는 띠  ${d.goodZodiac.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+    Text("⚠️ 조심할 띠  ${d.cautionZodiac.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
 }
 
 /** 5일 점수 꺾은선 그래프. 날짜를 누르면 그날 운세를 보여 줍니다. */

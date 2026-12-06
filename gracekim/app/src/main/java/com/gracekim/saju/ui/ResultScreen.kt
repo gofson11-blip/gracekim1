@@ -108,7 +108,7 @@ fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Un
             }
             if (tab == 0) {
                 item { SummaryCard(chart) }
-                item { DailyFortuneCard(chart) }
+                item { DailyFortuneCard(chart, bokTick) { bokTick++ } }
                 item { BokCard(chart, bokTick) { bokTick++ } }
                 item {
                     Button(

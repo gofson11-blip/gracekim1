@@ -70,6 +70,23 @@ class BokStore(context: Context) {
         return true
     }
 
+    /** [personKey] 사람의 [date] 상세 운세가 열려 있는지 */
+    fun isDailyUnlocked(date: LocalDate, personKey: String): Boolean =
+        (prefs.getStringSet(KEY_DAILY_SET, emptySet()) ?: emptySet()).contains("${date.toEpochDay()}#$personKey")
+
+    /** 복주머니 [cost]개로 [personKey] 사람의 [date] 상세 운세 열기 */
+    fun unlockDaily(date: LocalDate, personKey: String, cost: Int = DAILY_COST, today: LocalDate = LocalDate.now()): Boolean {
+        if (isDailyUnlocked(date, personKey)) return true
+        if (!spend(cost)) return false
+        val keep = today.toEpochDay() - 7 // 일주일 지난 기록은 정리
+        val set = (prefs.getStringSet(KEY_DAILY_SET, emptySet()) ?: emptySet())
+            .filter { (it.substringBefore('#').toLongOrNull() ?: 0L) >= keep }
+            .toMutableSet()
+        set.add("${date.toEpochDay()}#$personKey")
+        prefs.edit().putStringSet(KEY_DAILY_SET, set).apply()
+        return true
+    }
+
     /** 복주머니 [n]개 사용. 모자라면 false */
     fun spend(n: Int): Boolean {
         val count = prefs.getInt(KEY_COUNT, 0)
@@ -86,6 +103,8 @@ class BokStore(context: Context) {
         private const val KEY_LAST_AD = "last_ad"
         private const val KEY_UNLOCKED = "unlocked_month"
         private const val KEY_UNLOCKED_SET = "unlocked_people"
+        private const val KEY_DAILY_SET = "daily_unlocked"
+        const val DAILY_COST = 1
         const val TAROT_COST = 1
         const val TAROT_EXTRA_MAX = 3
     }
