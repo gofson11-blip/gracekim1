@@ -1,0 +1,11 @@
+{"gap": 1.8, "end_hold": 12.0,
+ "scenes": [
+  [1, null, "c_enter"], [1, "상자", "c_beans"], [1, "그분이", "c_enter"], [1, "그리고", "c_offer"], [1, "안녕하세요,", "s_desk"],
+  [2, null, "c_open"], [2, "손님", "c_counter"], [2, "처음", "c_open"],
+  [3, null, "s_ledger"], [3, "그런데", "c_counter"], [3, "그러던", "c_offer"],
+  [4, null, "c_beans"], [4, "\"저는", "c_enter"], [4, "저는", "s_desk"],
+  [5, null, "s_receipts"], [5, "그런데", "c_compare"], [5, "확인해", "c_app"], [5, "커피와", "s_sheet"], [5, "저는", "s_calc"],
+  [6, null, "c_offer"], [6, "그리고", "c_app"], [6, "지연", "c_shock"], [6, "카페", "c_offer"],
+  [7, null, "c_shock"], [7, "세무", "s_desk"], [7, "몇", "c_reopen"],
+  [8, null, "s_sunset"]
+ ]}
