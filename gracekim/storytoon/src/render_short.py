@@ -22,6 +22,18 @@ if EP == "ep2":
     SCENES = [(0.0, "e_rain"), (14.9, "e_envelope"), (22.3, "e_living1"), (29.9, "e_pale")]
     END_Q = "그 통장에 뭐가 찍혀 있었을까?"
     L.EP_ASSETS = L.ROOT / "ep2" / "assets"
+elif EP == "ep3":
+    CUT = 35.4
+    TITLE = ["적자라던 동업 친구", "숨겨진 진실"]
+    SCENES = [(0.0, "c_enter"), (10.8, "c_beans"), (20.1, "c_offer"), (29.0, "c_shock")]
+    END_Q = "원두 영수증에 뭐가 있었을까?"
+    L.EP_ASSETS = L.ROOT / "ep3" / "assets"
+elif EP == "ep4":
+    CUT = 34.9
+    TITLE = ["축의금 다 썼다던", "큰형의 정체"]
+    SCENES = [(0.0, "d_enter"), (11.4, "d_party"), (15.1, "d_chat"), (27.6, "d_shock")]
+    END_Q = "방명록에 뭐가 적혀 있었을까?"
+    L.EP_ASSETS = L.ROOT / "ep4" / "assets"
 IW, IH = 1080, 608
 IY = 640
 
@@ -90,7 +102,7 @@ def endcard():
 
 
 def main():
-    wf = L.ROOT / "ep2" / "words.json" if EP == "ep2" else L.ROOT / "words.json"
+    wf = L.ROOT / EP / "words.json" if EP != "pilot" else L.ROOT / "words.json"
     words = [w for w in json.loads(wf.read_text())["1"] if w[2] <= CUT + 0.01]
     total = CUT + END
     tag = "short1" if EP == "pilot" else f"{EP}_short"
