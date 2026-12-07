@@ -34,6 +34,12 @@ elif EP == "ep4":
     SCENES = [(0.0, "d_enter"), (11.4, "d_party"), (15.1, "d_chat"), (27.6, "d_shock")]
     END_Q = "방명록에 뭐가 적혀 있었을까?"
     L.EP_ASSETS = L.ROOT / "ep4" / "assets"
+elif EP == "ep5":
+    CUT = 29.8
+    TITLE = ["요양원비 다 낸다던", "막내의 정체"]
+    SCENES = [(0.0, "n_transfer"), (10.0, "n_enter"), (19.8, "n_call"), (24.2, "n_car")]
+    END_Q = "요양원 전화에서 무슨 말이?"
+    L.EP_ASSETS = L.ROOT / "ep5" / "assets"
 IW, IH = 1080, 608
 IY = 640
 
