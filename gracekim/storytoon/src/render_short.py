@@ -40,6 +40,12 @@ elif EP == "ep5":
     SCENES = [(0.0, "n_transfer"), (10.0, "n_enter"), (19.8, "n_call"), (24.2, "n_car")]
     END_Q = "요양원 전화에서 무슨 말이?"
     L.EP_ASSETS = L.ROOT / "ep5" / "assets"
+elif EP == "ep6":
+    CUT = 29.6
+    TITLE = ["손주 돌반지 모아 둔다던", "시어머니의 정체"]
+    SCENES = [(0.0, "n_dol"), (5.0, "n_take"), (10.0, "n_enter"), (19.0, "n_receipt"), (24.0, "n_passbook")]
+    END_Q = "5년 된 통장의 잔액은?"
+    L.EP_ASSETS = L.ROOT / "ep6" / "assets"
 IW, IH = 1080, 608
 IY = 640
 

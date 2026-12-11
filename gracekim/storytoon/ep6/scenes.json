@@ -1,0 +1,11 @@
+{"gap": 2.6, "end_hold": 14.0,
+ "scenes": [
+  [1, null, "n_dol"], [1, "시어머니는", "n_take"], [1, "그날", "n_enter"], [1, "영수증", "n_receipt"], [1, "안녕하세요,", "s_desk"],
+  [2, null, "n_dol"], [2, "잔치가", "n_take"], [2, "오", "n_dol"],
+  [3, null, "n_dinner"], [3, "그날", "n_phone"],
+  [4, null, "n_app"], [4, "그리고", "n_receipt"], [4, "어머니가", "n_take"], [4, "민호", "n_sorry"],
+  [5, null, "n_receipt"], [5, "다음은", "n_dol"], [5, "그렇다면", "s_sheet"], [5, "마지막으로,", "n_passbook"], [5, "저는", "s_calc"],
+  [6, null, "n_family"], [6, "민호", "n_passbook"], [6, "거실에", "n_family"],
+  [7, null, "s_sheet"], [7, "그리고", "n_sorry"], [7, "몇", "n_ring"],
+  [8, null, "s_sunset"]
+ ]}
