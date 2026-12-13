@@ -21,7 +21,11 @@ const TIPS = [
   { no:1, date:"2026-11-17T12:00", title:"냉장고 정리할 때 다들 은근 하는 실수 3가지", dir:"tips/c01", count:5 },
   { no:2, date:"2026-11-19T12:00", title:"김장 끝나고 고춧가루 얼룩 지우는 순서", dir:"tips/c02", count:5 },
   { no:3, date:"2026-11-24T12:00", title:"창틀 까만 곰팡이 미리 막는 법", dir:"tips/c03", count:5 },
-  { no:4, date:"2026-11-26T12:00", title:"우리 집 난방비 새는 곳 체크리스트", dir:"tips/c04", count:5 }
+  { no:4, date:"2026-11-26T12:00", title:"우리 집 난방비 새는 곳 체크리스트", dir:"tips/c04", count:5 },
+  { no:5, date:"2026-12-08T12:00", title:"연말 대청소, 이 순서로 하면 두 번 안 해요", dir:"tips/c05", count:5 },
+  { no:6, date:"2026-12-10T12:00", title:"결로·곰팡이, 환기만 잘해도 덜 생겨요", dir:"tips/c06", count:5 },
+  { no:7, date:"2026-12-15T12:00", title:"빨래 쉰내, 세탁기부터 봐주세요", dir:"tips/c07", count:5 },
+  { no:8, date:"2026-12-17T12:00", title:"홈파티 전날 주방 정리, 이것만 해요", dir:"tips/c08", count:5 }
 ];
 
 const kst = d => new Date(d + ":00+09:00").getTime();
