@@ -14,7 +14,8 @@ const ITEMS = [
   { ep:8, date:"2026-11-25T12:00", cats:["욕실","청소"], name:"대쉬 틈세척 틈새브러시", desc:"L자 솔로 타일 줄눈·벽 모서리까지 한 번에", img:"img/ep08.jpg", url:"https://link.coupang.com/a/iPu9jFoByK" },
   { ep:9, date:"2026-11-27T12:00", cats:["정리"], name:"끌리온 20m 대용량 문풍지", desc:"창틀 틈에 쏙 끼워 붙이는 웃풍 바람막이", img:"img/ep09.jpg", url:"https://link.coupang.com/a/iVLRIGxhxk" },
   { ep:10, date:"2026-12-04T12:00", cats:["주방"], name:"아이앤어스 1종 발포세정제 30p", desc:"텀블러·젖병에 한 알 퐁, 보글보글 세척", img:"img/ep10.jpg", url:"https://link.coupang.com/a/i9EnSOB7Wn" },
-  { ep:11, date:"2026-12-14T12:00", cats:["주방","정리"], name:"팜이톡 냉장고 탈취스틱 2개입 x 6", desc:"살짝 꺾어서 선반에 툭, 신발장·옷장에도", img:"img/ep11.jpg", url:"https://link.coupang.com/a/i9EYaGXRZc" }
+  { ep:11, date:"2026-12-14T12:00", cats:["주방","정리"], name:"팜이톡 냉장고 탈취스틱 2개입 x 6", desc:"살짝 꺾어서 선반에 툭, 신발장·옷장에도", img:"img/ep11.jpg", url:"https://link.coupang.com/a/i9EYaGXRZc" },
+  { ep:12, date:"2026-12-18T12:00", cats:["청소"], name:"SeeHope 세탁조 클리너 발포정 30개", desc:"빈 세탁조에 한 알, 통세척 코스로 끝 (드럼·통돌이 겸용)", img:"img/ep12.jpg", url:"https://link.coupang.com/a/jrFfpQ9efI" }
 ];
 
 const TIPS = [
