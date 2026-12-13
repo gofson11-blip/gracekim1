@@ -12,25 +12,25 @@ import render_long as L
 W, H, FPS = 1080, 1920, 30
 CUT = 40.45          # "…뒤집어 놓았습니다." 까지
 END = 3.5            # 엔드카드
-TITLE = ["10년 다닌 회사에서", "잘린 날"]
+TITLE = ["구조조정으로 잘린 날", "메일은 왜 한 달 뒤 예약?"]
 SCENES = [(0.0, "s_box"), (11.6, "s_handover"), (18.75, "s_mail"), (26.5, "s_audit"), (34.6, "s_fired")]
 EP = sys.argv[1] if len(sys.argv) > 1 else "pilot"
 END_Q = "그 메일에 뭐가 있었을까?"
 if EP == "ep2":
     CUT = 37.3
-    TITLE = ["병원비 다 냈다던", "시누이의 정체"]
+    TITLE = ["병원비 다 냈다던 시누이", "그 돈은 왜 아버지 돈이었나?"]
     SCENES = [(0.0, "e_rain"), (14.9, "e_envelope"), (22.3, "e_living1"), (29.9, "e_pale")]
     END_Q = "그 통장에 뭐가 찍혀 있었을까?"
     L.EP_ASSETS = L.ROOT / "ep2" / "assets"
 elif EP == "ep3":
     CUT = 35.4
-    TITLE = ["적자라던 동업 친구", "숨겨진 진실"]
+    TITLE = ["우리 가게 적자라던 동업 친구", "원두는 왜 매달 70kg?"]
     SCENES = [(0.0, "c_enter"), (10.8, "c_beans"), (20.1, "c_offer"), (29.0, "c_shock")]
     END_Q = "원두 영수증에 뭐가 있었을까?"
     L.EP_ASSETS = L.ROOT / "ep3" / "assets"
 elif EP == "ep4":
     CUT = 34.9
-    TITLE = ["축의금 다 썼다던", "큰형의 정체"]
+    TITLE = ["축의금 다 썼다던 큰형", "방명록엔 왜 4,300만 원?"]
     SCENES = [(0.0, "d_enter"), (11.4, "d_party"), (15.1, "d_chat"), (27.6, "d_shock")]
     END_Q = "방명록에 뭐가 적혀 있었을까?"
     L.EP_ASSETS = L.ROOT / "ep4" / "assets"
