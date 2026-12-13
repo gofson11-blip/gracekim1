@@ -36,15 +36,15 @@ elif EP == "ep4":
     L.EP_ASSETS = L.ROOT / "ep4" / "assets"
 elif EP == "ep5":
     CUT = 29.8
-    TITLE = ["요양원비 다 낸다던", "막내의 정체"]
+    TITLE = ["매달 요양원비 360만 원", "왜 두 달째 미납?"]
     SCENES = [(0.0, "n_transfer"), (10.0, "n_enter"), (19.8, "n_call"), (24.2, "n_car")]
-    END_Q = "요양원 전화에서 무슨 말이?"
+    END_Q = "360만 원은 어디로 갔을까?"
     L.EP_ASSETS = L.ROOT / "ep5" / "assets"
 elif EP == "ep6":
     CUT = 29.6
-    TITLE = ["손주 돌반지 모아 둔다던", "시어머니의 정체"]
+    TITLE = ["손주 돌반지 열두 돈", "통장엔 왜 3만 2천 원?"]
     SCENES = [(0.0, "n_dol"), (5.0, "n_take"), (10.0, "n_enter"), (19.0, "n_receipt"), (24.0, "n_passbook")]
-    END_Q = "5년 된 통장의 잔액은?"
+    END_Q = "돌반지 열두 돈은 어디로?"
     L.EP_ASSETS = L.ROOT / "ep6" / "assets"
 IW, IH = 1080, 608
 IY = 640
@@ -77,9 +77,11 @@ def overlay():
     logo = Image.open(L.ASSETS / "branding" / "logo.webp").convert("RGBA").resize((120, 120), Image.LANCZOS)
     m = Image.new("L", (120, 120), 0); ImageDraw.Draw(m).ellipse([0, 0, 119, 119], fill=255)
     ov.paste(logo, (W // 2 - 60, 150), m)
-    for i, (t, c, s) in enumerate([(TITLE[0], L.WHITE, 76), (TITLE[1], L.YELLOW, 104)]):
+    for i, (t, c, s) in enumerate([(TITLE[0], L.WHITE, 84), (TITLE[1], L.YELLOW, 112)]):
+        while L.text_w(t, 900, s) > W - 80:
+            s -= 4
         tw = L.text_w(t, 900, s)
-        L.draw_text(d, (W - tw) / 2, 400 + i * 130, t, 900, s, c, stroke=6)
+        L.draw_text(d, (W - tw) / 2, 390 + i * 125, t, 900, s, c, stroke=8)
     return ov
 
 
