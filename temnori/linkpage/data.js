@@ -26,7 +26,9 @@ const TIPS = [
   { no:5, date:"2026-12-08T12:00", title:"연말 대청소, 이 순서로 하면 두 번 안 해요", dir:"tips/c05", count:5 },
   { no:6, date:"2026-12-10T12:00", title:"결로·곰팡이, 환기만 잘해도 덜 생겨요", dir:"tips/c06", count:5 },
   { no:7, date:"2026-12-15T12:00", title:"빨래 쉰내, 세탁기부터 봐주세요", dir:"tips/c07", count:5 },
-  { no:8, date:"2026-12-17T12:00", title:"홈파티 전날 주방 정리, 이것만 해요", dir:"tips/c08", count:5 }
+  { no:8, date:"2026-12-17T12:00", title:"홈파티 전날 주방 정리, 이것만 해요", dir:"tips/c08", count:5 },
+  { no:9, date:"2026-12-22T12:00", title:"욕실 물때, 샤워 후 1분이면 덜 생겨요", dir:"tips/c09", count:5 },
+  { no:10, date:"2026-12-24T12:00", title:"파티 끝나고 뒷정리, 이 순서로 해요", dir:"tips/c10", count:5 }
 ];
 
 const kst = d => new Date(d + ":00+09:00").getTime();
