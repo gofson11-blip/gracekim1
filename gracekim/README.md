@@ -8,7 +8,7 @@
 | `channel/` | 프로필·배너·워터마크, 채널 개설 가이드 |
 | `shorts/src/render.py` | 쇼츠 렌더러 (`python render.py epN`, 훅 강화판은 `--v2`) — 크레딧 사용 없음 |
 | `shorts/assets/` | 편별 내레이션(mp3)과 AI 분위기 이미지 |
-| `shorts/output/` | 완성 영상 ep1~ep19 (+ ep10_v2) |
+| `shorts/output/` | 완성 영상 ep1~ep19, 개선판 `_v2` (ep8, ep10, ep11~19) — 11편부터는 `_v2` 업로드 |
 | `shorts/업로드_정보.md` | 편별 제목·설명·고정 댓글, 업로드 체크리스트 |
 
 ## 운영 원칙

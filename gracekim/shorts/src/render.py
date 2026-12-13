@@ -255,6 +255,37 @@ class Scene:
 
 
 # ---------- 고정 오버레이 (브랜드 + 제목) ----------
+# v2 전용: 첫 화면 약속형 문구(hook)와 마지막 예고 화면(next). 내레이션은 그대로.
+V2 = {
+    "ep11": (["오징어 게임 끝나고", "허전하면 이 3편"], ["마더 첫 장면,", "엄마는 왜 춤출까"]),
+    "ep12": (["마더 첫 장면 춤,", "끝까지 보면 소름 돋습니다"], ["더 글로리만큼", "통쾌한 복수극 3편"]),
+    "ep13": (["더 글로리만큼 통쾌한", "복수극 3편"], ["버닝 결말,", "벤은 정말 범인일까"]),
+    "ep14": (["버닝 결말,", "이 단서 못 보셨다면"], ["무빙 봤다면", "이 초능력 3편"]),
+    "ep15": (["무빙 봤다면", "이 초능력 3편은 필수"], ["곡성 '뭣이 중헌디'", "진짜 의미"]),
+    "ep16": (["'뭣이 중헌디'는", "관객에게 한 말입니다"], ["밤에 혼자 보면 후회하는", "공포영화 3편"]),
+    "ep17": (["밤에 혼자 보면 후회하는", "한국 공포영화 3편"], ["괴물 가족은 왜", "한강 매점을 했을까"]),
+    "ep18": (["괴물 매점 설정,", "실제 사건에서 나왔습니다"], ["응팔처럼 따뜻한", "힐링 드라마 3편"]),
+    "ep19": (["응팔처럼 따뜻한", "힐링 드라마 3편"], ["영화 속 숨은 의미,", "1분이면 충분합니다"]),
+}
+END_SEC, END_FADE = 2.0, 0.3
+
+
+def end_overlay(lines):
+    """마지막 예고 화면: 어둡게 + '다음 숨은컷' + 다음 편 제목 + 구독 문구."""
+    ov = Image.new("RGBA", (W, H), (8, 8, 10, 190))
+    d = ImageDraw.Draw(ov)
+    lab = "다음 숨은컷"
+    draw_text(d, (W - text_w(lab, 900, 56)) / 2, 700, lab, 900, 56, AMBER, stroke=5)
+    for i, line in enumerate(lines):
+        size = 92
+        while text_w(line, 900, size) > W - 100:
+            size -= 4
+        draw_text(d, (W - text_w(line, 900, size)) / 2, 860 + i * 124, line, 900, size, WHITE, stroke=7)
+    sub = "구독하고 놓치지 마세요"
+    draw_text(d, (W - text_w(sub, 700, 48)) / 2, 1200, sub, 700, 48, WHITE, stroke=4)
+    return ov
+
+
 def static_overlay(title):
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
@@ -322,10 +353,13 @@ def render(ep):
     audio = ASSETS / cfg["audio"]
     dur = float(subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio)]))
-    total = dur + 0.5
+    hook, nxt = V2.get(ep, (None, None)) if FULL else (None, None)
+    speech_end = dur + 0.5
+    total = speech_end + (END_SEC if nxt else 0)
     scenes = [(t, Scene(p, lab)) for t, p, lab in cfg["scenes"]]
     ends = [s[0] for s in scenes[1:]] + [total]
-    static = static_overlay(cfg["title"])
+    static = static_overlay(hook or cfg["title"])
+    endov = end_overlay(nxt) if nxt else None
     chunks = chunk_words(words)
     starts = [c[0][1] for c in chunks]
 
@@ -355,6 +389,12 @@ def render(ep):
             prev = psc.frame(min(1.0, (t - pst) / max(ends[i - 1] - pst, 0.1)))
             frame = Image.blend(prev, frame, (t - st) / XFADE)
         frame = frame.convert("RGBA")
+        if endov is not None and t >= speech_end:  # 마지막 예고 화면
+            a = min(1.0, (t - speech_end) / END_FADE)
+            layer = endov if a >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), endov, a)
+            frame.alpha_composite(layer)
+            ff.stdin.write(frame.convert("RGB").tobytes())
+            continue
         frame.alpha_composite(static)
         ci = max((k for k, s in enumerate(starts) if s <= t + 0.05), default=None)
         if ci is not None and t < chunks[ci][-1][2] + 0.6:
