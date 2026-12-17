@@ -46,6 +46,12 @@ elif EP == "ep6":
     SCENES = [(0.0, "n_dol"), (5.0, "n_take"), (10.0, "n_enter"), (19.0, "n_receipt"), (24.0, "n_passbook")]
     END_Q = "돌반지 열두 돈은 어디로?"
     L.EP_ASSETS = L.ROOT / "ep6" / "assets"
+elif EP == "ep7":
+    CUT = 33.95
+    TITLE = ["형제 모임통장 4년, 4,320만 원", "통장엔 왜 400만 원뿐?"]
+    SCENES = [(0.0, "n_app"), (12.5, "n_enter"), (23.3, "n_deposit"), (28.3, "n_app")]
+    END_Q = "사라진 1,440만 원은 어디로?"
+    L.EP_ASSETS = L.ROOT / "ep7" / "assets"
 IW, IH = 1080, 608
 IY = 640
 
