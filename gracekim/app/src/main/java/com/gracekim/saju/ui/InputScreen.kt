@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -78,22 +79,22 @@ data class FormData(
 
     /** 입력 오류 메시지, 문제 없으면 null */
     fun validate(): String? {
-        val y = year.toIntOrNull() ?: return "태어난 연도를 입력해 주세요."
-        val m = month.toIntOrNull() ?: return "태어난 월을 입력해 주세요."
-        val d = day.toIntOrNull() ?: return "태어난 일을 입력해 주세요."
-        if (y !in 1900..2100) return "1900년부터 2100년 사이만 지원합니다."
-        if (m !in 1..12) return "월은 1~12 사이로 입력해 주세요."
+        val y = year.toIntOrNull() ?: return tr("태어난 연도를 입력해 주세요.", "Please enter your birth year.")
+        val m = month.toIntOrNull() ?: return tr("태어난 월을 입력해 주세요.", "Please enter your birth month.")
+        val d = day.toIntOrNull() ?: return tr("태어난 일을 입력해 주세요.", "Please enter your birth day.")
+        if (y !in 1900..2100) return tr("1900년부터 2100년 사이만 지원합니다.", "Only years 1900–2100 are supported.")
+        if (m !in 1..12) return tr("월은 1~12 사이로 입력해 주세요.", "Month must be 1–12.")
         if (calendarType == CalendarType.SOLAR) {
-            runCatching { LocalDate.of(y, m, d) }.onFailure { return "존재하지 않는 날짜입니다." }
+            runCatching { LocalDate.of(y, m, d) }.onFailure { return tr("존재하지 않는 날짜입니다.", "That date doesn't exist.") }
         } else {
             runCatching { LunarCalendar.lunarToSolar(y, m, d, isLeapMonth) }
-                .onFailure { return it.message ?: "존재하지 않는 음력 날짜입니다." }
+                .onFailure { return it.message ?: tr("존재하지 않는 음력 날짜입니다.", "That lunar date doesn't exist.") }
         }
         if (!timeUnknown) {
-            val h = hour.toIntOrNull() ?: return "태어난 시를 입력하거나 '시간 모름'을 선택해 주세요."
-            if (h !in 0..23) return "시는 0~23 사이로 입력해 주세요."
-            val min = minute.ifBlank { "0" }.toIntOrNull() ?: return "분을 숫자로 입력해 주세요."
-            if (min !in 0..59) return "분은 0~59 사이로 입력해 주세요."
+            val h = hour.toIntOrNull() ?: return tr("태어난 시를 입력하거나 '시간 모름'을 선택해 주세요.", "Enter your birth hour or check 'I don't know the time'.")
+            if (h !in 0..23) return tr("시는 0~23 사이로 입력해 주세요.", "Hour must be 0–23.")
+            val min = minute.ifBlank { "0" }.toIntOrNull() ?: return tr("분을 숫자로 입력해 주세요.", "Please enter minutes as a number.")
+            if (min !in 0..59) return tr("분은 0~59 사이로 입력해 주세요.", "Minutes must be 0–59.")
         }
         return null
     }
@@ -105,9 +106,9 @@ fun InputScreen(
     form: FormData,
     onFormChange: (FormData) -> Unit,
     onSubmit: (FormData) -> Unit,
-    title: String = "사주사랑",
-    intro: String = "태어난 날과 시간을 입력하면\n사주팔자와 오행, 대운, 오늘의 운세를 풀어 드립니다.",
-    submitLabel: String = "사주 보기",
+    title: String = tr("사주사랑", "Saju Love"),
+    intro: String = tr("태어난 날과 시간을 입력하면\n사주팔자와 오행, 대운, 오늘의 운세를 풀어 드립니다.", "Enter your birth date and time to read\nyour Four Pillars, five elements, 10-year luck and today's fortune."),
+    submitLabel: String = tr("사주 보기", "Read my saju"),
     onBack: (() -> Unit)? = null,
     savedProfiles: List<FormData> = emptyList(),
     onPickProfile: (FormData) -> Unit = {},
@@ -124,7 +125,7 @@ fun InputScreen(
                 navigationIcon = {
                     if (onBack != null) {
                         TextButton(onClick = onBack) {
-                            Text("〈 뒤로", color = MaterialTheme.colorScheme.onPrimary)
+                            Text(tr("〈 뒤로", "〈 Back"), color = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 },
@@ -145,7 +146,7 @@ fun InputScreen(
         ) {
             if (savedProfiles.isNotEmpty()) {
                 SavedProfiles(savedProfiles, onPickProfile, onDeleteProfile)
-                Text("➕ 새로 입력하기", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("➕ 새로 입력하기", "➕ New entry"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Text(
                 intro,
@@ -155,33 +156,33 @@ fun InputScreen(
             OutlinedTextField(
                 value = form.name,
                 onValueChange = { onFormChange(form.copy(name = it.take(20))) },
-                label = { Text("이름 (선택)") },
+                label = { Text(tr("이름 (선택)", "Name (optional)")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Section("성별") {
+            Section(tr("성별", "Gender")) {
                 OptionRow(
-                    options = listOf(Gender.FEMALE to "여성", Gender.MALE to "남성"),
+                    options = listOf(Gender.FEMALE to tr("여성", "Female"), Gender.MALE to tr("남성", "Male")),
                     selected = form.gender,
                     onSelect = { onFormChange(form.copy(gender = it)) },
                 )
             }
 
-            Section("생년월일") {
+            Section(tr("생년월일", "Date of birth")) {
                 OptionRow(
-                    options = listOf(CalendarType.SOLAR to "양력", CalendarType.LUNAR to "음력"),
+                    options = listOf(CalendarType.SOLAR to tr("양력", "Solar"), CalendarType.LUNAR to tr("음력", "Lunar")),
                     selected = form.calendarType,
                     onSelect = { onFormChange(form.copy(calendarType = it)) },
                 )
                 if (form.calendarType == CalendarType.LUNAR) {
-                    CheckRow("윤달", form.isLeapMonth) { onFormChange(form.copy(isLeapMonth = it)) }
+                    CheckRow(tr("윤달", "Leap month"), form.isLeapMonth) { onFormChange(form.copy(isLeapMonth = it)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = form.year,
                         onValueChange = { onFormChange(form.copy(year = digits(it, 4))) },
-                        label = { Text("년") },
+                        label = { Text(tr("년", "Year")) },
                         placeholder = { Text("1990") },
                         singleLine = true,
                         keyboardOptions = numberKeyboard,
@@ -190,7 +191,7 @@ fun InputScreen(
                     OutlinedTextField(
                         value = form.month,
                         onValueChange = { onFormChange(form.copy(month = digits(it, 2))) },
-                        label = { Text("월") },
+                        label = { Text(tr("월", "Month")) },
                         singleLine = true,
                         keyboardOptions = numberKeyboard,
                         modifier = Modifier.weight(1f),
@@ -198,7 +199,7 @@ fun InputScreen(
                     OutlinedTextField(
                         value = form.day,
                         onValueChange = { onFormChange(form.copy(day = digits(it, 2))) },
-                        label = { Text("일") },
+                        label = { Text(tr("일", "Day")) },
                         singleLine = true,
                         keyboardOptions = numberKeyboard,
                         modifier = Modifier.weight(1f),
@@ -206,14 +207,14 @@ fun InputScreen(
                 }
             }
 
-            Section("태어난 시간") {
-                CheckRow("시간을 몰라요", form.timeUnknown) { onFormChange(form.copy(timeUnknown = it)) }
+            Section(tr("태어난 시간", "Time of birth")) {
+                CheckRow(tr("시간을 몰라요", "I don't know the time"), form.timeUnknown) { onFormChange(form.copy(timeUnknown = it)) }
                 if (!form.timeUnknown) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = form.hour,
                             onValueChange = { onFormChange(form.copy(hour = digits(it, 2))) },
-                            label = { Text("시 (0~23)") },
+                            label = { Text(tr("시 (0~23)", "Hour (0–23)")) },
                             singleLine = true,
                             keyboardOptions = numberKeyboard,
                             modifier = Modifier.weight(1f),
@@ -221,24 +222,24 @@ fun InputScreen(
                         OutlinedTextField(
                             value = form.minute,
                             onValueChange = { onFormChange(form.copy(minute = digits(it, 2))) },
-                            label = { Text("분") },
+                            label = { Text(tr("분", "Min")) },
                             singleLine = true,
                             keyboardOptions = numberKeyboard.copy(imeAction = ImeAction.Done),
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    CheckRow("서울 기준 시간 보정 (-32분)", form.longitudeCorrection) {
+                    CheckRow(tr("서울 기준 시간 보정 (-32분)", "Seoul solar time correction (−32 min)"), form.longitudeCorrection) {
                         onFormChange(form.copy(longitudeCorrection = it))
                     }
                     Text(
-                        "한국 표준시는 실제 태양 시간보다 약 30분 빠릅니다. 보정하면 전통 방식에 더 가깝게 시주를 계산합니다.",
+                        tr("한국 표준시는 실제 태양 시간보다 약 30분 빠릅니다. 보정하면 전통 방식에 더 가깝게 시주를 계산합니다.", "Korea Standard Time runs about 30 minutes ahead of local solar time. Correcting it calculates the hour pillar closer to tradition."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
-            CheckRow("이 사람 정보 저장하기 (휴대폰 안에만 저장돼요)", form.saveProfile) {
+            CheckRow(tr("이 사람 정보 저장하기 (휴대폰 안에만 저장돼요)", "Save this person (stored only on your phone)"), form.saveProfile) {
                 onFormChange(form.copy(saveProfile = it))
             }
 
@@ -273,9 +274,9 @@ private fun SavedProfiles(
     var confirmDelete by remember { mutableStateOf<FormData?>(null) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("👥 저장된 사람", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("👥 저장된 사람", "👥 Saved people"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "이름을 누르면 바로 사주를 볼 수 있어요.",
+                tr("이름을 누르면 바로 사주를 볼 수 있어요.", "Tap a name to see their saju right away."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -289,15 +290,15 @@ private fun SavedProfiles(
                 ) {
                     Text(if (p.gender == Gender.FEMALE) "👩" else "👨", modifier = Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(p.name.ifBlank { "이름 없음" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Text(p.name.ifBlank { tr("이름 없음", "No name") }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            "${if (p.calendarType == CalendarType.LUNAR) "음력" else "양력"} ${p.year}.${p.month}.${p.day}" +
-                                (if (p.timeUnknown) " · 시간 모름" else " · ${p.hour}시 ${p.minute.ifBlank { "0" }}분"),
+                            "${if (p.calendarType == CalendarType.LUNAR) tr("음력", "Lunar") else tr("양력", "Solar")} ${p.year}.${p.month}.${p.day}" +
+                                (if (p.timeUnknown) tr(" · 시간 모름", " · time unknown") else tr(" · ${p.hour}시 ${p.minute.ifBlank { "0" }}분", " · ${p.hour}:${p.minute.ifBlank { "0" }.padStart(2, '0')}")),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { confirmDelete = p }) { Text("✕ 삭제") }
+                    TextButton(onClick = { confirmDelete = p }) { Text(tr("✕ 삭제", "✕ Delete")) }
                 }
             }
         }
@@ -305,15 +306,15 @@ private fun SavedProfiles(
     confirmDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("삭제할까요?") },
-            text = { Text("${target.name.ifBlank { "이름 없음" }}님의 정보를 휴대폰에서 지웁니다.") },
+            title = { Text(tr("삭제할까요?", "Delete?")) },
+            text = { Text(tr("${target.name.ifBlank { "이름 없음" }}님의 정보를 휴대폰에서 지웁니다.", "Delete ${target.name.ifBlank { "this person" }}'s info from your phone?")) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(target)
                     confirmDelete = null
-                }) { Text("삭제") }
+                }) { Text(tr("삭제", "Delete")) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("취소") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("취소", "Cancel")) } },
         )
     }
 }

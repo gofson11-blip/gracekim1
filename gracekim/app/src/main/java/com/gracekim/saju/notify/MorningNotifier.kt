@@ -1,5 +1,7 @@
 package com.gracekim.saju.notify
 
+import com.gracekim.saju.core.t
+import com.gracekim.saju.i18n.AppLang
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -74,10 +76,11 @@ object MorningNotifier {
 
     fun post(context: Context) {
         if (!isEnabled(context) || !hasPermission(context)) return
+        AppLang.apply(context)
         val profile = ProfileStore(context).load().firstOrNull() ?: return
         val chart = runCatching { SajuCalculator.calculate(profile.toBirthInput()) }.getOrNull() ?: return
         val f = DailyFortune.of(chart, LocalDate.now())
-        val name = profile.name.ifBlank { "나" }
+        val name = profile.name.ifBlank { t("나", "there") }
         ensureChannel(context)
         val pending = PendingIntent.getActivity(
             context,
@@ -87,9 +90,9 @@ object MorningNotifier {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_moon)
-            .setContentTitle("🌙 ${name}님, 오늘의 운세가 도착했어요")
-            .setContentText("오늘 ${f.score}점 · ${f.headline}")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("오늘 ${f.score}점 · ${f.headline}\n${f.message}\n행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers}"))
+            .setContentTitle(t("🌙 ${name}님, 오늘의 운세가 도착했어요", "🌙 Hi ${name}, your daily fortune is here"))
+            .setContentText(t("오늘 ${f.score}점 · ${f.headline}", "Today ${f.score} pts · ${f.headline}"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(t("오늘 ${f.score}점 · ${f.headline}\n${f.message}\n행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers}", "Today ${f.score} pts · ${f.headline}\n${f.message}\nLucky color ${f.luckyColor} · numbers ${f.luckyNumbers}")))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build()

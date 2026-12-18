@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,16 +76,16 @@ import kotlin.math.sin
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Unit) {
-    val name = chart.input.name.ifBlank { "나" }
+    val name = chart.input.name.ifBlank { tr("나", "Me") }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var bokTick by remember { mutableIntStateOf(0) }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("${name}의 사주", fontWeight = FontWeight.Bold) },
+                title = { Text(tr("${name}의 사주", "${name}'s saju"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     TextButton(onClick = onBack) {
-                        Text("👥 목록", color = MaterialTheme.colorScheme.onPrimary)
+                        Text(tr("👥 목록", colo, "👥 People", colo)) = MaterialTheme.colorScheme.onPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -117,7 +118,7 @@ fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Un
                             .fillMaxWidth()
                             .height(52.dp),
                     ) {
-                        Text("💞 궁합 보기", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("💞 궁합 보기", "💞 Compatibility"), style = MaterialTheme.typography.titleMedium)
                     }
                 }
                 item { YearReportCard(chart) }
@@ -126,7 +127,7 @@ fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Un
                 item { SettingsCard() }
                 item {
                     TextButton(onClick = { tab = 1 }, modifier = Modifier.fillMaxWidth()) {
-                        Text("📜 타고난 내 사주 풀이 보러 가기 →")
+                        Text(tr("📜 타고난 내 사주 풀이 보러 가기 →", "📜 See my birth chart reading →"))
                     }
                 }
             } else {
@@ -140,7 +141,7 @@ fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Un
             }
             item {
                 Text(
-                    "※ 전통 명리학 이론에 따른 참고용 풀이입니다. 중요한 결정은 스스로의 판단으로 내려 주세요.",
+                    tr("※ 전통 명리학 이론에 따른 참고용 풀이입니다. 중요한 결정은 스스로의 판단으로 내려 주세요.", "※ Readings follow traditional Korean saju theory and are for reference only. Please make important decisions with your own judgment."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -161,7 +162,7 @@ private fun ResultTabs(selected: Int, onSelect: (Int) -> Unit) {
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        listOf("🔮 운세", "📜 내 사주").forEachIndexed { i, label ->
+        listOf(tr("🔮 운세", "🔮 Fortune"), tr("📜 내 사주", "📜 My saju")).forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 Modifier
@@ -214,7 +215,7 @@ private fun ExplainBox(question: String, answer: String) {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    if (open) "접기 ▲" else "보기 ▼",
+                    if (open) tr("접기 ▲", "Hide ▲") else tr("보기 ▼", "Show ▼"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -253,15 +254,15 @@ private fun KeywordChip(text: String) {
 
 @Composable
 private fun BirthInfo(chart: SajuChart) {
-    val fmt = DateTimeFormatter.ofPattern("yyyy년 M월 d일")
-    val time = chart.input.time?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "시간 모름"
+    val fmt = if (com.gracekim.saju.core.I18n.isEn) DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.ENGLISH) else DateTimeFormatter.ofPattern("yyyy년 M월 d일")
+    val time = chart.input.time?.let { "%02d:%02d".format(it.hour, it.minute) } ?: tr("시간 모름", "Time unknown")
     Column {
         Text(
-            "양력 ${chart.solarDate.format(fmt)} · 음력 ${chart.lunarDate}",
+            tr("양력 ${chart.solarDate.format(fmt)} · 음력 ${chart.lunarDate}", "Solar ${chart.solarDate.format(fmt)} · ${chart.lunarDate}"),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            "$time · ${chart.input.gender.korean}성 · ${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animal}띠",
+            tr("$time · ${chart.input.gender.korean}성 · ${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animal}띠", "$time · ${chart.input.gender.label} · ${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animalEn}"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -272,7 +273,7 @@ private fun BirthInfo(chart: SajuChart) {
 
 @Composable
 private fun SummaryCard(chart: SajuChart) {
-    val name = chart.input.name.ifBlank { "나" }
+    val name = chart.input.name.ifBlank { tr("나", "Me") }
     val s = chart.dayMaster
     val persona = Explain.persona(s)
     val counts = chart.elementCounts
@@ -280,7 +281,7 @@ private fun SummaryCard(chart: SajuChart) {
     val minCount = counts.values.min()
     val strongest = counts.filter { it.value == maxCount }.keys
     val weakest = counts.filter { it.value == minCount }.keys
-    fun names(set: Set<Element>) = set.joinToString(" ") { "${Explain.element(it).emoji}${it.korean}" }
+    fun names(set: Set<Element>) = set.joinToString(" ") { "${Explain.element(it).emoji}${it.label}" }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -288,7 +289,7 @@ private fun SummaryCard(chart: SajuChart) {
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "✨ 한눈에 보는 나",
+                tr("✨ 한눈에 보는 나", "✨ You at a glance"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -304,15 +305,15 @@ private fun SummaryCard(chart: SajuChart) {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("${name}님은", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(tr("${name}님은", "$name is"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(
-                        "'${Explain.stemImage(s)}' 같은 사람",
+                        tr("'${Explain.stemImage(s)}' 같은 사람", "like ${Explain.stemImage(s)}"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Text(
-                        "타고난 기운: ${s.korean}${s.element.korean}(${s.hanja}${s.element.hanja})",
+                        tr("타고난 기운: ${s.korean}${s.element.korean}(${s.hanja}${s.element.hanja})", "Born energy: ${s.label} (${s.hanja}${s.element.hanja})"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -322,14 +323,14 @@ private fun SummaryCard(chart: SajuChart) {
                 persona.keywords.forEach { KeywordChip(it) }
             }
             Text(
-                "${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animal}띠 — ${Explain.animalPersonality(chart.year.branch)}",
+                "${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animalLabel}${tr("띠", "")} — ${Explain.animalPersonality(chart.year.branch)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("💪 가장 강한 기운: ${names(strongest)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(tr("💪 가장 강한 기운: ${names(strongest)}", "💪 Strongest energy: ${names(strongest)}"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
-                    if (minCount == 0) "🌱 없어서 채우면 좋은 기운: ${names(weakest)}" else "🌱 상대적으로 약한 기운: ${names(weakest)}",
+                    if (minCount == 0) tr("🌱 없어서 채우면 좋은 기운: ${names(weakest)}", "🌱 Missing energy worth adding: ${names(weakest)}") else tr("🌱 상대적으로 약한 기운: ${names(weakest)}", "🌱 Relatively weak energy: ${names(weakest)}"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -348,18 +349,23 @@ private fun PillarSection(chart: SajuChart) {
     val dm = chart.dayMaster
     val pillars = listOf(chart.hour, chart.day, chart.month, chart.year)
 
-    InfoCard("📜 사주팔자 — 타고난 여덟 글자") {
+    InfoCard(tr("📜 사주팔자 — 타고난 여덟 글자", "📜 Four Pillars — your eight birth characters")) {
         Text(
-            "태어난 해·달·날·시간을 네 개의 기둥으로 세우고, 기둥마다 하늘 글자(위)와 땅 글자(아래)를 하나씩 놓아 모두 8글자로 나타낸 거예요.",
+            tr("태어난 해·달·날·시간을 네 개의 기둥으로 세우고, 기둥마다 하늘 글자(위)와 땅 글자(아래)를 하나씩 놓아 모두 8글자로 나타낸 거예요.", "Your birth year, month, day and hour become four pillars, each with a heaven character (top) and an earth character (bottom)—eight characters in all."),
             style = MaterialTheme.typography.bodyMedium,
         )
         ExplainBox(
-            "이 표는 어떻게 읽나요?",
-            "• 오른쪽부터 년주(태어난 해) → 월주(달) → 일주(날) → 시주(시간) 순서예요.\n" +
+            tr("이 표는 어떻게 읽나요?", "How do I read this chart?"),
+            tr("• 오른쪽부터 년주(태어난 해) → 월주(달) → 일주(날) → 시주(시간) 순서예요.\n" +
                 "• 위 글자는 '천간'(하늘의 기운), 아래 글자는 '지지'(땅의 기운·띠 동물)라고 해요.\n" +
                 "• ⭐ 표시된 일주의 위 글자가 바로 '나'예요. 모든 풀이의 중심이에요.\n" +
                 "• 칸의 색은 오행이에요. 초록=나무, 빨강=불, 노랑=흙, 회색=쇠, 파랑=물.\n" +
                 "• 글자 위아래의 작은 글씨(비견, 정재 등)는 '나'와 그 글자의 관계(십신)예요.",
+                "• From right to left: Year pillar (birth year) → Month → Day → Hour.\n" +
+                "• The top character is a Heavenly Stem (heaven's energy); the bottom is an Earthly Branch (earth's energy, the zodiac animal).\n" +
+                "• The top character of the ⭐ Day pillar is \"you\" (your Day Master)—the center of every reading.\n" +
+                "• Box colors show the elements: green = Wood, red = Fire, yellow = Earth, gray = Metal, blue = Water.\n" +
+                "• The small labels above and below (Friend, Steady Wealth, etc.) show each character's relation to you (the Ten Gods)."),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             pillars.forEachIndexed { col, p ->
@@ -379,21 +385,21 @@ private fun PillarSection(chart: SajuChart) {
                     )
                     if (p == null) {
                         Text(
-                            "시간\n모름",
+                            tr("시간\n모름", "Time\nunknown"),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(vertical = 56.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         Text(
-                            if (col == 1) "⭐ 나" else TenGod.of(dm, p.stem).korean,
+                            if (col == 1) tr("⭐ 나", "⭐ Me") else TenGod.of(dm, p.stem).label,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         GanjiBox(
                             emoji = Explain.stemEmoji(p.stem),
                             hanja = p.stem.hanja,
-                            caption = p.stem.korean + p.stem.element.korean,
+                            caption = tr(p.stem.korean + p.stem.element.korean, p.stem.label),
                             element = p.stem.element,
                             selected = selected == col * 2,
                             onClick = { selected = col * 2 },
@@ -401,13 +407,13 @@ private fun PillarSection(chart: SajuChart) {
                         GanjiBox(
                             emoji = Explain.animalEmoji(p.branch),
                             hanja = p.branch.hanja,
-                            caption = p.branch.korean + p.branch.element.korean,
+                            caption = tr(p.branch.korean + p.branch.element.korean, p.branch.animalEn + " · " + p.branch.element.english),
                             element = p.branch.element,
                             selected = selected == col * 2 + 1,
                             onClick = { selected = col * 2 + 1 },
                         )
                         Text(
-                            TenGod.of(dm, p.branch).korean,
+                            TenGod.of(dm, p.branch).label,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -416,7 +422,7 @@ private fun PillarSection(chart: SajuChart) {
             }
         }
         Text(
-            "👆 글자를 누르면 뜻을 알려 드려요",
+            tr("👆 글자를 누르면 뜻을 알려 드려요", "👆 Tap a character to see what it means"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -472,19 +478,24 @@ private fun OhaengSection(chart: SajuChart) {
     val counts = chart.elementCounts
     val total = counts.values.sum().coerceAtLeast(1)
     val max = counts.values.max()
-    InfoCard("🌈 오행 — 나를 이루는 다섯 가지 기운") {
+    InfoCard(tr("🌈 오행 — 나를 이루는 다섯 가지 기운", "🌈 Five Elements — the energies that make you")) {
         Text(
-            "동양에서는 세상이 나무·불·흙·쇠·물, 다섯 가지 기운으로 이루어져 있다고 봐요. " +
+            tr("동양에서는 세상이 나무·불·흙·쇠·물, 다섯 가지 기운으로 이루어져 있다고 봐요. " +
                 "내 사주 ${total}글자에 어떤 기운이 몇 개 있는지 보면 타고난 성향과 균형을 알 수 있어요.",
+                "In East Asian thought, the world is made of five energies: Wood, Fire, Earth, Metal and Water. " +
+                "Counting them across the $total characters of your chart shows your natural tendencies and balance."),
             style = MaterialTheme.typography.bodyMedium,
         )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             OhaengDiagram(counts)
         }
         Text(
-            "━ 금색 원과 화살표: 서로 살려 주는 관계(상생)\n    🌳나무 → 🔥불 → ⛰️흙 → 💎쇠 → 💧물 → 🌳나무\n" +
+            tr("━ 금색 원과 화살표: 서로 살려 주는 관계(상생)\n    🌳나무 → 🔥불 → ⛰️흙 → 💎쇠 → 💧물 → 🌳나무\n" +
                 "┅ 안쪽 점선 별: 서로 누르는 관계(상극)\n" +
                 "● 원이 클수록 그 기운이 많고, 흐린 원은 없는 기운이에요.",
+                "━ Gold circle and arrows: elements that nourish each other (generating)\n    🌳Wood → 🔥Fire → ⛰️Earth → 💎Metal → 💧Water → 🌳Wood\n" +
+                "┅ Dotted star inside: elements that check each other (controlling)\n" +
+                "● Bigger circles mean more of that energy; faded circles are missing."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -494,7 +505,7 @@ private fun OhaengSection(chart: SajuChart) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${info.emoji} ${e.korean}(${e.hanja})",
+                        "${info.emoji} ${e.label}(${e.hanja})",
                         modifier = Modifier
                             .widthIn(min = 76.dp)
                             .padding(end = 6.dp),
@@ -520,7 +531,7 @@ private fun OhaengSection(chart: SajuChart) {
                         }
                     }
                     Text(
-                        "${n}개 · ${Explain.elementStatus(n)}",
+                        "${n}${tr("개", "")} · ${Explain.elementStatus(n)}",
                         modifier = Modifier
                             .widthIn(min = 86.dp)
                             .padding(start = 8.dp),
@@ -546,17 +557,20 @@ private fun OhaengSection(chart: SajuChart) {
             Text("🔆 " + Interpretation.elementExcess(it), style = MaterialTheme.typography.bodyMedium)
         }
         ExplainBox(
-            "다섯 기운은 각각 무슨 뜻인가요?",
+            tr("다섯 기운은 각각 무슨 뜻인가요?", "What does each element mean?"),
             Element.entries.joinToString("\n") { e ->
                 val i = Explain.element(e)
-                "${i.emoji} ${e.korean}(${e.hanja}) — ${i.meaning}"
+                "${i.emoji} ${e.label}(${e.hanja}) — ${i.meaning}"
             },
         )
         ExplainBox(
-            "오행 균형이 왜 중요한가요?",
-            "어느 한쪽으로 치우치지 않고 다섯 기운이 고르게 있을수록 안정적이라고 봐요. " +
+            tr("오행 균형이 왜 중요한가요?", "Why does balance matter?"),
+            tr("어느 한쪽으로 치우치지 않고 다섯 기운이 고르게 있을수록 안정적이라고 봐요. " +
                 "없는 기운은 그 기운의 색깔·방향·생활 습관으로 채우고, 너무 많은 기운은 조금 덜어 내면 좋아요. " +
                 "개수는 사주 8글자(시간을 모르면 6글자)에 드러난 오행을 센 것이에요.",
+                "The more evenly the five energies are spread, the more stable a chart is considered. " +
+                "Add missing energy through its colors, directions and habits, and ease off a little on energy you have too much of. " +
+                "The counts cover the 8 characters of your chart (6 if the birth time is unknown)."),
         )
     }
 }
@@ -625,7 +639,7 @@ private fun OhaengDiagram(counts: Map<Element, Int>) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Explain.element(e).emoji, fontSize = 15.sp)
                     Text(
-                        "${e.korean} $n",
+                        "${e.label} $n",
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -645,7 +659,7 @@ private fun PersonaCard(chart: SajuChart) {
     val s = chart.dayMaster
     val r = Interpretation.dayMaster(s)
     val p = Explain.persona(s)
-    InfoCard("🧭 나의 성격과 삶") {
+    InfoCard(tr("🧭 나의 성격과 삶", "🧭 Your personality & life")) {
         Text(
             "${Explain.stemEmoji(s)} ${r.title}",
             style = MaterialTheme.typography.titleSmall,
@@ -654,15 +668,15 @@ private fun PersonaCard(chart: SajuChart) {
         Text(r.nature, style = MaterialTheme.typography.bodyMedium)
         val deep = Detail.deepPersona(s)
         deep.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        LifeLine("👍", "강점", r.strengths)
-        LifeLine("⚠️", "주의할 점", r.cautions)
-        LifeLine("🤝", "대인관계", deep.relationship)
-        LifeLine("💕", "연애·결혼", p.love)
-        LifeLine("💼", "잘 맞는 일", p.career)
-        LifeLine("💰", "재물 습관", p.money)
-        LifeLine("🍀", "건강 관리", p.health)
+        LifeLine("👍", tr("강점", "Strengths"), r.strengths)
+        LifeLine("⚠️", tr("주의할 점", "Watch out for"), r.cautions)
+        LifeLine("🤝", tr("대인관계", "Relationships"), deep.relationship)
+        LifeLine("💕", tr("연애·결혼", "Love & marriage"), p.love)
+        LifeLine("💼", tr("잘 맞는 일", "Work that suits you"), p.career)
+        LifeLine("💰", tr("재물 습관", "Money habits"), p.money)
+        LifeLine("🍀", tr("건강 관리", "Health"), p.health)
         val percent = (chart.strengthRatio * 100).toInt()
-        LifeLine("⚖️", "${Explain.strengthFriendly(chart)} · 나를 돕는 기운 ${percent}%", Interpretation.strength(chart))
+        LifeLine("⚖️", "${Explain.strengthFriendly(chart)} · ${tr("나를 돕는 기운", "supporting energy")} ${percent}%", Interpretation.strength(chart))
         val lucky = Detail.lucky(chart)
         Surface(shape = RoundedCornerShape(12.dp), color = lucky.element.color().copy(alpha = 0.18f)) {
             Column(
@@ -672,15 +686,15 @@ private fun PersonaCard(chart: SajuChart) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "🍀 나에게 힘이 되는 것 (개운법)",
+                    tr("🍀 나에게 힘이 되는 것 (개운법)", "🍀 What gives you strength (luck boosters)"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(lucky.reason, style = MaterialTheme.typography.bodyMedium)
-                Text("🎨 행운의 색: ${lucky.color}", style = MaterialTheme.typography.bodyMedium)
-                Text("🔢 행운의 숫자: ${lucky.numbers}", style = MaterialTheme.typography.bodyMedium)
-                Text("🧭 좋은 방향: ${lucky.direction}", style = MaterialTheme.typography.bodyMedium)
-                Text("✨ 도움이 되는 것: ${lucky.items}", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("🎨 행운의 색: ${lucky.color}", "🎨 Lucky color: ${lucky.color}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("🔢 행운의 숫자: ${lucky.numbers}", "🔢 Lucky numbers: ${lucky.numbers}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("🧭 좋은 방향: ${lucky.direction}", "🧭 Good direction: ${lucky.direction}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("✨ 도움이 되는 것: ${lucky.items}", "✨ Helpful things: ${lucky.items}"), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -692,9 +706,9 @@ private fun PersonaCard(chart: SajuChart) {
 private fun AbilityCard(chart: SajuChart) {
     val counts = Detail.tenGroupCounts(chart)
     val total = counts.values.sum().coerceAtLeast(1)
-    InfoCard("📊 나의 다섯 가지 능력") {
+    InfoCard(tr("📊 나의 다섯 가지 능력", "📊 Your five abilities")) {
         Text(
-            "'나'(일간)를 뺀 나머지 ${total}글자가 나에게 어떤 역할을 하는지 다섯 가지로 나눠 봤어요. 많은 쪽이 타고난 강점, 없는 쪽은 채우면 좋은 부분이에요.",
+            tr("'나'(일간)를 뺀 나머지 ${total}글자가 나에게 어떤 역할을 하는지 다섯 가지로 나눠 봤어요. 많은 쪽이 타고난 강점, 없는 쪽은 채우면 좋은 부분이에요.", "The other $total characters (besides you, the Day Master) are grouped into five roles. Many means a natural strength; none means an area worth building."),
             style = MaterialTheme.typography.bodyMedium,
         )
         Detail.TenGroup.entries.forEach { g ->
@@ -728,7 +742,7 @@ private fun AbilityCard(chart: SajuChart) {
                         }
                     }
                     Text(
-                        "${n}개 · ${g.status(n)}",
+                        "${n}${tr("개", "")} · ${g.status(n)}",
                         modifier = Modifier
                             .widthIn(min = 72.dp)
                             .padding(start = 8.dp),
@@ -743,9 +757,9 @@ private fun AbilityCard(chart: SajuChart) {
             }
         }
         ExplainBox(
-            "다섯 가지 능력은 어떻게 나눈 건가요?",
+            tr("다섯 가지 능력은 어떻게 나눈 건가요?", "How are the five abilities grouped?"),
             Detail.TenGroup.entries.joinToString("\n") { "${it.emoji} ${it.title} — ${it.meaning}" } +
-                "\n\n사주 용어로는 '십신'이라고 해요. 비견·겁재, 식신·상관처럼 두 개씩 짝지어 다섯 묶음으로 봐요.",
+                tr("\n\n사주 용어로는 '십신'이라고 해요. 비견·겁재, 식신·상관처럼 두 개씩 짝지어 다섯 묶음으로 봐요.", "\n\nIn saju terms these are the \"Ten Gods,\" grouped in five pairs such as Friend & Rival or Talent & Rebel."),
         )
     }
 }
@@ -757,19 +771,19 @@ private fun PalaceCard(chart: SajuChart) {
     val dm = chart.dayMaster
     val spouseGod = TenGod.of(dm, chart.day.branch)
     val socialGod = TenGod.of(dm, chart.month.branch)
-    InfoCard("💑 결혼·가정과 사회생활") {
+    InfoCard(tr("💑 결혼·가정과 사회생활", "💑 Marriage, home & social life")) {
         Text(
-            "사주에서 태어난 날의 아래 글자는 '배우자 자리', 태어난 달의 아래 글자는 '사회생활 자리'로 봐요.",
+            tr("사주에서 태어난 날의 아래 글자는 '배우자 자리', 태어난 달의 아래 글자는 '사회생활 자리'로 봐요.", "In saju, the bottom character of your birth day is the \"spouse palace,\" and the bottom of your birth month is the \"social palace.\""),
             style = MaterialTheme.typography.bodyMedium,
         )
         LifeLine(
             "🏠",
-            "배우자 자리: ${chart.day.branch.hanja} ${chart.day.branch.korean} · ${spouseGod.korean}(${Explain.tenGodShort(spouseGod)})",
+            tr("배우자 자리: ${chart.day.branch.hanja} ${chart.day.branch.korean} · ${spouseGod.korean}(${Explain.tenGodShort(spouseGod)})", "Spouse palace: ${chart.day.branch.hanja} ${chart.day.branch.animalEn} · ${spouseGod.english} (${Explain.tenGodShort(spouseGod)})"),
             Detail.spousePalace(spouseGod),
         )
         LifeLine(
             "🏢",
-            "사회생활 자리: ${chart.month.branch.hanja} ${chart.month.branch.korean} · ${socialGod.korean}(${Explain.tenGodShort(socialGod)})",
+            tr("사회생활 자리: ${chart.month.branch.hanja} ${chart.month.branch.korean} · ${socialGod.korean}(${Explain.tenGodShort(socialGod)})", "Social palace: ${chart.month.branch.hanja} ${chart.month.branch.animalEn} · ${socialGod.english} (${Explain.tenGodShort(socialGod)})"),
             Detail.socialPalace(socialGod),
         )
     }
@@ -783,13 +797,13 @@ private fun DaeunCard(chart: SajuChart) {
     val current = chart.daeunAt(age)
     val currentIndex = chart.daeun.indexOf(current).coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0))
-    InfoCard("🗓️ 대운 — 10년마다 바뀌는 인생의 계절") {
+    InfoCard(tr("🗓️ 대운 — 10년마다 바뀌는 인생의 계절", "🗓️ 10-Year Luck — the seasons of your life")) {
         Text(
-            "대운은 10년 단위로 바뀌는 큰 운의 흐름이에요. 지금 내가 어떤 계절을 지나고 있는지, 다음엔 어떤 계절이 오는지 보여 드려요.",
+            tr("대운은 10년 단위로 바뀌는 큰 운의 흐름이에요. 지금 내가 어떤 계절을 지나고 있는지, 다음엔 어떤 계절이 오는지 보여 드려요.", "10-year luck (Daeun) is the big flow of fortune that changes every decade. See which season you're in now and which comes next."),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            "${chart.daeunStartAge}세부터 10년마다 바뀌어요 · ${if (chart.isDaeunForward) "순행" else "역행"} · 나이는 세는나이 기준 · 옆으로 밀어 보세요 👉",
+            tr("${chart.daeunStartAge}세부터 10년마다 바뀌어요 · ${if (chart.isDaeunForward) "순행" else "역행"} · 나이는 세는나이 기준 · 옆으로 밀어 보세요 👉", "Changes every 10 years from age ${chart.daeunStartAge} · ${if (chart.isDaeunForward) "forward" else "reverse"} · Korean age · swipe sideways 👉"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -808,10 +822,10 @@ private fun DaeunCard(chart: SajuChart) {
                             .width(62.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(if (isNow) "지금" else "${period.startAge}세", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        if (isNow) Text("${period.startAge}세~", style = MaterialTheme.typography.labelSmall)
+                        Text(if (isNow) tr("지금", "Now") else tr("${period.startAge}세", "Age ${period.startAge}"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        if (isNow) Text(tr("${period.startAge}세~", "${period.startAge}+"), style = MaterialTheme.typography.labelSmall)
                         PillarText(period.pillar, isNow)
-                        Text(god.korean, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(god.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         Text(Explain.tenGodShort(god), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                     }
                 }
@@ -821,21 +835,21 @@ private fun DaeunCard(chart: SajuChart) {
             val god = TenGod.of(chart.dayMaster, current.pillar.stem)
             LifeLine(
                 "📍",
-                "지금은 ${current.pillar.korean}(${current.pillar.hanja}) 대운 · ${current.startAge}~${current.startAge + 9}세",
+                tr("지금은 ${current.pillar.korean}(${current.pillar.hanja}) 대운 · ${current.startAge}~${current.startAge + 9}세", "Now: ${current.pillar.label} (${current.pillar.hanja}) · ages ${current.startAge}–${current.startAge + 9}"),
                 Explain.daeunMeaning(god),
             )
             val areas = Detail.daeunAreas(god)
             Column(Modifier.padding(start = 30.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("💼 일: ${areas.work}", style = MaterialTheme.typography.bodyMedium)
-                Text("💰 재물: ${areas.money}", style = MaterialTheme.typography.bodyMedium)
-                Text("💕 인연: ${areas.love}", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("💼 일: ${areas.work}", "💼 Work: ${areas.work}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("💰 재물: ${areas.money}", "💰 Money: ${areas.money}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("💕 인연: ${areas.love}", "💕 Love: ${areas.love}"), style = MaterialTheme.typography.bodyMedium)
             }
             val next = chart.daeun.getOrNull(currentIndex + 1)
             if (next != null) {
                 val nextGod = TenGod.of(chart.dayMaster, next.pillar.stem)
                 LifeLine(
                     "⏭️",
-                    "다음 대운 · ${next.startAge}세부터 ${next.pillar.korean}(${next.pillar.hanja})",
+                    tr("다음 대운 · ${next.startAge}세부터 ${next.pillar.korean}(${next.pillar.hanja})", "Next · from age ${next.startAge}: ${next.pillar.label} (${next.pillar.hanja})"),
                     Explain.daeunMeaning(nextGod),
                 )
             }
@@ -849,7 +863,7 @@ private fun PillarText(p: Pillar, onHighlight: Boolean) {
     Text(Explain.stemEmoji(p.stem), fontSize = 13.sp)
     Text(p.stem.hanja, color = if (onHighlight) dark else p.stem.element.color(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(p.branch.hanja, color = if (onHighlight) dark else p.branch.element.color(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    Text(p.korean, style = MaterialTheme.typography.labelSmall)
+    Text(p.label, style = MaterialTheme.typography.labelSmall)
 }
 
 // ── 신년운세 (올해 / 내년) ─────────────────────────────────────
@@ -871,14 +885,14 @@ private fun YearReportCard(chart: SajuChart) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "🎊 신년운세",
+                    tr("🎊 신년운세", "🎊 Yearly fortune"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
-                FilterChip(selected = year == baseYear, onClick = { year = baseYear }, label = { Text("${baseYear}년") })
-                FilterChip(selected = year == baseYear + 1, onClick = { year = baseYear + 1 }, label = { Text("${baseYear + 1}년") })
+                FilterChip(selected = year == baseYear, onClick = { year = baseYear }, label = { Text(tr("${baseYear}년", "$baseYear")) })
+                FilterChip(selected = year == baseYear + 1, onClick = { year = baseYear + 1 }, label = { Text(tr("${baseYear + 1}년", "${baseYear + 1}")) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -890,7 +904,7 @@ private fun YearReportCard(chart: SajuChart) {
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Explain.animalEmoji(report.pillar.branch), fontSize = 22.sp)
-                        Text("${report.score}점", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("${report.score}점", "${report.score}"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -902,7 +916,7 @@ private fun YearReportCard(chart: SajuChart) {
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Text(
-                        "올해의 키워드: ${report.keyword}",
+                        tr("올해의 키워드: ${report.keyword}", "Keyword of the year: ${report.keyword}"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -911,10 +925,10 @@ private fun YearReportCard(chart: SajuChart) {
             report.paragraphs.forEach {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
-            LifeLine("💰", "재물운", report.areas.money)
-            LifeLine("💼", "일·학업운", report.areas.work)
-            LifeLine("💕", "애정운", report.areas.love)
-            LifeLine("🍀", "건강운", report.areas.health)
+            LifeLine("💰", tr("재물운", "Money"), report.areas.money)
+            LifeLine("💼", tr("일·학업운", "Work & study"), report.areas.work)
+            LifeLine("💕", tr("애정운", "Love"), report.areas.love)
+            LifeLine("🍀", tr("건강운", "Health"), report.areas.health)
 
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
                 Column(
@@ -923,19 +937,19 @@ private fun YearReportCard(chart: SajuChart) {
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text("🌟 좋은 달 TOP 3", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(tr("🌟 좋은 달 TOP 3", "🌟 Top 3 months"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     report.bestMonths.forEach { m -> MonthLine(m, highlight = true) }
                     Spacer(Modifier.height(4.dp))
-                    Text("⚠️ 조심하면 좋은 달", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(tr("⚠️ 조심하면 좋은 달", "⚠️ Months to be careful"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     report.cautionMonths.forEach { m -> MonthLine(m, highlight = false) }
                 }
             }
             TextButton(onClick = { showAllMonths = !showAllMonths }) {
-                Text(if (showAllMonths) "12개월 운세 접기 ▲" else "📅 12개월 운세 모두 보기 ▼")
+                Text(if (showAllMonths) tr("12개월 운세 접기 ▲", "Hide 12 months ▲") else tr("📅 12개월 운세 모두 보기 ▼", "📅 Show all 12 months ▼"))
             }
             if (showAllMonths) {
                 Text(
-                    "사주에서 한 해는 입춘(2월 4일경)에 시작하고, 매달은 절기(4~8일경)에 바뀌어요.",
+                    tr("사주에서 한 해는 입춘(2월 4일경)에 시작하고, 매달은 절기(4~8일경)에 바뀌어요.", "In saju, the year starts at Ipchun (around Feb 4), and each month changes at a solar term (around the 4th–8th)."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -952,12 +966,12 @@ private fun MonthLine(m: YearReport.ScoredMonth, highlight: Boolean, showYear: B
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.widthIn(min = 70.dp)) {
             Text(
-                (if (isNow) "▶ " else "") + (if (showYear && m.month.calendarMonth == 1) "${m.month.calendarYear}년 " else "") + "${m.month.calendarMonth}월",
+                (if (isNow) "▶ " else "") + (if (showYear && m.month.calendarMonth == 1) tr("${m.month.calendarYear}년 ", "${m.month.calendarYear} ") else "") + tr("${m.month.calendarMonth}월", java.time.Month.of(m.month.calendarMonth).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "${m.score}점 · ${m.month.god.korean}",
+                tr("${m.score}점 · ${m.month.god.korean}", "${m.score} · ${m.month.god.english}"),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -975,7 +989,7 @@ private fun MonthLine(m: YearReport.ScoredMonth, highlight: Boolean, showYear: B
 
 @Composable
 private fun GlossaryCard() {
-    InfoCard("📖 사주 용어, 쉽게 알기") {
+    InfoCard(tr("📖 사주 용어, 쉽게 알기", "📖 Saju terms made easy")) {
         Explain.glossary.forEach { (term, meaning) -> ExplainBox(term, meaning) }
     }
 }

@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,20 +54,20 @@ import com.gracekim.saju.core.SajuChart
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: CompatibilityResult, onBack: () -> Unit) {
-    val myName = me.input.name.ifBlank { "나" }
-    val partnerName = partner.input.name.ifBlank { "상대방" }
-    val myLabel = me.input.name.takeIf { it.isNotBlank() }?.let { "${it}님" } ?: "나"
-    val partnerLabel = partner.input.name.takeIf { it.isNotBlank() }?.let { "${it}님" } ?: "상대방"
+    val myName = me.input.name.ifBlank { tr("나", "You") }
+    val partnerName = partner.input.name.ifBlank { tr("상대방", "Partner") }
+    val myLabel = me.input.name.takeIf { it.isNotBlank() }?.let { tr("${it}님", it) } ?: tr("나", "You")
+    val partnerLabel = partner.input.name.takeIf { it.isNotBlank() }?.let { tr("${it}님", it) } ?: tr("상대방", "Your partner")
     val detail = remember(me, partner) { CompatibilityDetail.analyze(me, partner) }
     var unlocked by rememberSaveable(result) { mutableStateOf(false) }
     val rewardedAd = rememberRewardedAd()
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("궁합 결과", fontWeight = FontWeight.Bold) },
+                title = { Text(tr("궁합 결과", "Compatibility result"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     TextButton(onClick = onBack) {
-                        Text("〈 뒤로", color = MaterialTheme.colorScheme.onPrimary)
+                        Text(tr("〈 뒤로", "〈 Back"), color = MaterialTheme.colorScheme.onPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -103,7 +104,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("${result.score}점", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(tr("${result.score}점", "${result.score}"), fontSize = 44.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(result.grade, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(result.summary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     }
@@ -111,7 +112,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
             }
             // 분야별 궁합 (무료)
             item {
-                CompatCard("📊 분야별 궁합") {
+                CompatCard(tr("📊 분야별 궁합", "📊 Compatibility by area")) {
                     detail.categories.forEach { c ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -122,7 +123,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    "${c.score}점",
+                                    tr("${c.score}점", "${c.score}"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -157,13 +158,13 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text("🔒 더 깊은 궁합 풀이", fontWeight = FontWeight.Bold)
+                            Text(tr("🔒 더 깊은 궁합 풀이", "🔒 Deeper compatibility reading"), fontWeight = FontWeight.Bold)
                             Text(
-                                "· 두 사람은 서로에게 어떤 존재일까?\n· 두 사람의 연애 스타일 비교\n· 두 사람의 오행 비교\n· 관계를 더 좋게 하는 팁과 추천 데이트",
+                                tr("· 두 사람은 서로에게 어떤 존재일까?\n· 두 사람의 연애 스타일 비교\n· 두 사람의 오행 비교\n· 관계를 더 좋게 하는 팁과 추천 데이트", "· What are you to each other?\n· Your love styles compared\n· Your five elements compared\n· Tips and date ideas for a better relationship"),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Button(onClick = { rewardedAd.show { unlocked = true } }) {
-                                Text("▶ 광고 보고 상세 풀이 열기")
+                                Text(tr("▶ 광고 보고 상세 풀이 열기", "▶ Watch an ad to unlock the full reading"))
                             }
                         }
                     }
@@ -172,31 +173,31 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
             if (unlocked) {
                 // 서로에게 어떤 존재인지
                 item {
-                    CompatCard("👫 두 사람은 서로에게 이런 존재예요") {
+                    CompatCard(tr("👫 두 사람은 서로에게 이런 존재예요", "👫 What you are to each other")) {
                         RoleLine(
-                            "${Explain.josa(partnerLabel, "은", "는")} ${myLabel}에게",
-                            "${detail.bToA.first.korean} · ${Explain.tenGodShort(detail.bToA.first)}",
+                            tr("${Explain.josa(partnerLabel, "은", "는")} ${myLabel}에게", "$partnerLabel → $myLabel"),
+                            "${detail.bToA.first.label} · ${Explain.tenGodShort(detail.bToA.first)}",
                             detail.bToA.second,
                         )
                         RoleLine(
-                            "${Explain.josa(myLabel, "은", "는")} ${partnerLabel}에게",
-                            "${detail.aToB.first.korean} · ${Explain.tenGodShort(detail.aToB.first)}",
+                            tr("${Explain.josa(myLabel, "은", "는")} ${partnerLabel}에게", "$myLabel → $partnerLabel"),
+                            "${detail.aToB.first.label} · ${Explain.tenGodShort(detail.aToB.first)}",
                             detail.aToB.second,
                         )
                     }
                 }
                 // 연애 스타일 비교
                 item {
-                    CompatCard("💕 두 사람의 연애 스타일") {
+                    CompatCard(tr("💕 두 사람의 연애 스타일", "💕 Your love styles")) {
                         LoveStyle(myName, me)
                         LoveStyle(partnerName, partner)
                     }
                 }
                 // 오행 비교
                 item {
-                    CompatCard("🌈 두 사람의 오행 비교") {
+                    CompatCard(tr("🌈 두 사람의 오행 비교", "🌈 Your five elements compared")) {
                         Text(
-                            "왼쪽은 ${myLabel}, 오른쪽은 ${partnerLabel}의 기운 개수예요. 한쪽에 없는 기운을 다른 쪽이 채워 주면 균형이 좋아요.",
+                            tr("왼쪽은 ${myLabel}, 오른쪽은 ${partnerLabel}의 기운 개수예요. 한쪽에 없는 기운을 다른 쪽이 채워 주면 균형이 좋아요.", "Left is ${myLabel}, right is ${partnerLabel}. When one fills in the energy the other lacks, you're well balanced."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -222,7 +223,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
                 }
                 // 관계 팁
                 item {
-                    CompatCard("💡 관계를 더 좋게 하는 팁") {
+                    CompatCard(tr("💡 관계를 더 좋게 하는 팁", "💡 Tips for a better relationship")) {
                         detail.tips.forEachIndexed { i, tip ->
                             Row {
                                 Text("${i + 1}.", fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
@@ -235,7 +236,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
                                     .fillMaxWidth()
                                     .padding(12.dp),
                             ) {
-                                Text("추천 데이트", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(tr("추천 데이트", "Date idea"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                 Text(detail.dateIdea, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -244,7 +245,7 @@ fun CompatibilityScreen(me: SajuChart, partner: SajuChart, result: Compatibility
             }
             item {
                 Text(
-                    "※ 궁합은 전통 명리학에 따른 참고용 풀이입니다. 좋은 관계는 서로의 노력으로 만들어집니다.",
+                    tr("※ 궁합은 전통 명리학에 따른 참고용 풀이입니다. 좋은 관계는 서로의 노력으로 만들어집니다.", "※ This reading follows traditional Korean saju and is for reference only. Good relationships are built by both people's effort."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -279,7 +280,7 @@ private fun LoveStyle(name: String, chart: SajuChart) {
     val persona = Explain.persona(s)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            "${Explain.stemEmoji(s)} $name · '${Explain.stemImage(s)}' 같은 사람",
+            tr("${Explain.stemEmoji(s)} $name · '${Explain.stemImage(s)}' 같은 사람", "${Explain.stemEmoji(s)} $name · like ${Explain.stemImage(s)}"),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
         )
@@ -318,7 +319,7 @@ private fun ElementCompareRow(e: Element, a: Int, b: Int) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(info.emoji, fontSize = 13.sp)
-                Text(e.korean, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(e.label, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
         Box(
@@ -354,13 +355,13 @@ private fun PersonSummary(name: String, chart: SajuChart, modifier: Modifier = M
         }
         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "'${Explain.stemImage(chart.dayMaster)}' · ${chart.dayMaster.korean}${chart.dayMaster.element.korean}",
+            tr("'${Explain.stemImage(chart.dayMaster)}' · ${chart.dayMaster.korean}${chart.dayMaster.element.korean}", "Like ${Explain.stemImage(chart.dayMaster)} · ${chart.dayMaster.label}"),
             color = chart.dayMaster.element.color(),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            "${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animal}띠 · ${chart.day.korean}일주",
+            tr("${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animal}띠 · ${chart.day.korean}일주", "${Explain.animalEmoji(chart.year.branch)} ${chart.year.branch.animalEn} · ${chart.day.label} day"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

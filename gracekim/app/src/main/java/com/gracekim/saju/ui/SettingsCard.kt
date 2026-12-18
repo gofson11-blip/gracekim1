@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -39,20 +40,20 @@ fun SettingsCard() {
         if (granted) {
             MorningNotifier.setEnabled(context, true)
             enabled = true
-            info = "내일 아침 8시부터 운세 알림을 보내 드릴게요."
+            info = tr("내일 아침 8시부터 운세 알림을 보내 드릴게요.", "You'll get your fortune every morning at 8 AM, starting tomorrow.")
         } else {
-            info = "알림 권한이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → 사주사랑 → 알림에서 켤 수 있어요."
+            info = tr("알림 권한이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → 사주사랑 → 알림에서 켤 수 있어요.", "Notifications are off. Turn them on in Settings → Apps → Saju Love → Notifications.")
         }
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("⚙️ 알림과 위젯", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("⚙️ 알림과 위젯", "⚙️ Notifications & widget"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("⏰ 매일 아침 8시 운세 알림", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    Text(tr("⏰ 매일 아침 8시 운세 알림", "⏰ Daily 8 AM fortune alert"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "저장된 첫 번째 사람(지금 보고 있는 사람)의 오늘 운세를 알려 드려요.",
+                        tr("저장된 첫 번째 사람(지금 보고 있는 사람)의 오늘 운세를 알려 드려요.", "Sends today's fortune for the first saved person (the one you're viewing now)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -63,20 +64,20 @@ fun SettingsCard() {
                         if (!on) {
                             MorningNotifier.setEnabled(context, false)
                             enabled = false
-                            info = "아침 운세 알림을 껐어요."
+                            info = tr("아침 운세 알림을 껐어요.", "Morning alerts are turned off.")
                         } else if (Build.VERSION.SDK_INT >= 33 && !MorningNotifier.hasPermission(context)) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
                             MorningNotifier.setEnabled(context, true)
                             enabled = true
-                            info = "내일 아침 8시부터 운세 알림을 보내 드릴게요."
+                            info = tr("내일 아침 8시부터 운세 알림을 보내 드릴게요.", "You'll get your fortune every morning at 8 AM, starting tomorrow.")
                         }
                     },
                 )
             }
-            Text("📱 홈 화면 위젯", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(tr("📱 홈 화면 위젯", "📱 Home screen widget"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(
-                "홈 화면에서 오늘의 점수와 한 줄 운세를 바로 볼 수 있어요. 홈 화면 빈 곳을 길게 누르기 → 위젯 → 사주사랑을 골라도 돼요.",
+                tr("홈 화면에서 오늘의 점수와 한 줄 운세를 바로 볼 수 있어요. 홈 화면 빈 곳을 길게 누르기 → 위젯 → 사주사랑을 골라도 돼요.", "See today's score and one-line fortune right on your home screen. You can also long-press an empty spot → Widgets → Saju Love."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -88,7 +89,7 @@ fun SettingsCard() {
                         manager.requestPinAppWidget(ComponentName(context, FortuneWidget::class.java), null, null)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("홈 화면에 위젯 추가하기") }
+                ) { Text(tr("홈 화면에 위젯 추가하기", "Add widget to home screen")) }
             }
             info?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }

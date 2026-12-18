@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,19 +57,19 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
     var selectedDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     val date = LocalDate.ofEpochDay(selectedDay)
     val f = remember(chart, date) { DailyFortune.of(chart, date) }
-    val fmt = DateTimeFormatter.ofPattern("M월 d일")
+    val fmt = if (com.gracekim.saju.core.I18n.isEn) DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH) else DateTimeFormatter.ofPattern("M월 d일")
     val context = LocalContext.current
 
     // 그제 ~ 모레 5일 점수
     val week = remember(chart, today) {
         (-2..2).map { off -> today.plusDays(off.toLong()) to DailyFortune.of(chart, today.plusDays(off.toLong())).score }
     }
-    val labels = listOf("그제", "어제", "오늘", "내일", "모레")
+    val labels = if (com.gracekim.saju.core.I18n.isEn) listOf("-2d", "Yest.", "Today", "Tmrw.", "+2d") else listOf("그제", "어제", "오늘", "내일", "모레")
     val title = when (date) {
-        today -> "오늘의 운세"
-        today.plusDays(1) -> "내일의 운세"
-        today.minusDays(1) -> "어제의 운세"
-        else -> "${date.format(fmt)}의 운세"
+        today -> tr("오늘의 운세", "Today's fortune")
+        today.plusDays(1) -> tr("내일의 운세", "Tomorrow's fortune")
+        today.minusDays(1) -> tr("어제의 운세", "Yesterday's fortune")
+        else -> tr("${date.format(fmt)}의 운세", "Fortune for ${date.format(fmt)}")
     }
 
     Card(
@@ -81,7 +82,7 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
                 FilterChip(
                     selected = date == today,
                     onClick = { selectedDay = today.toEpochDay() },
-                    label = { Text("오늘") },
+                    label = { Text(tr("오늘", "Today")) },
                 )
                 FilterChip(
                     selected = date != today && week.none { it.first == date },
@@ -94,7 +95,7 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
                             date.dayOfMonth,
                         ).show()
                     },
-                    label = { Text("📅 날짜 선택") },
+                    label = { Text(tr("📅 날짜 선택", "📅 Pick a date")) },
                 )
             }
 
@@ -115,12 +116,12 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${f.score}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                        Text("점", color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp)
+                        Text(tr("점", "pts"), color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp)
                     }
                 }
                 Column {
                     Text(
-                        "${date.format(fmt)} · ${f.dayPillar.korean}(${f.dayPillar.hanja})일 · ${f.tenGod.korean}",
+                        "${date.format(fmt)} · ${f.dayPillar.label}(${f.dayPillar.hanja})${tr("일", " day")} · ${f.tenGod.label}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -129,12 +130,12 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
             }
             Text(f.message, style = MaterialTheme.typography.bodyMedium)
             f.relationNote?.let { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-            Text("💰 재물  ${f.money}", style = MaterialTheme.typography.bodyMedium)
-            Text("💗 애정  ${f.love}", style = MaterialTheme.typography.bodyMedium)
-            Text("🍀 건강  ${f.health}", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("💰 재물  ${f.money}", "💰 Money  ${f.money}"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("💗 애정  ${f.love}", "💗 Love  ${f.love}"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("🍀 건강  ${f.health}", "🍀 Health  ${f.health}"), style = MaterialTheme.typography.bodyMedium)
             val todo = Detail.dailyTodo(f.tenGod)
-            Text("✅ 하면 좋은 일  ${todo.first}", style = MaterialTheme.typography.bodyMedium)
-            Text("⛔ 피하면 좋은 일  ${todo.second}", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("✅ 하면 좋은 일  ${todo.first}", "✅ Good to do  ${todo.first}"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("⛔ 피하면 좋은 일  ${todo.second}", "⛔ Best to avoid  ${todo.second}"), style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     Modifier
@@ -142,7 +143,7 @@ fun DailyFortuneCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Uni
                         .background(f.luckyElement.color(), CircleShape),
                 )
                 Text(
-                    "행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers} · 방향 ${f.luckyDirection}",
+                    tr("행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers} · 방향 ${f.luckyDirection}", "Lucky color ${f.luckyColor} · numbers ${f.luckyNumbers} · direction ${f.luckyDirection}"),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -164,10 +165,10 @@ private fun DailyDetailSection(chart: SajuChart, date: LocalDate, bokTick: Int, 
     val unlocked = remember(date, personKey, bokTick, tick) { bok.isDailyUnlocked(date, personKey) }
     val count = remember(bokTick, tick) { bok.state().count }
 
-    Text("🔮 상세 운세", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(tr("🔮 상세 운세", "🔮 Detailed fortune"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     if (!unlocked) {
         Text(
-            "⏰ 시간대별 운세 · 💕💰💼 연애·금전·직장 자세히 · 🍀 행운 아이템과 피할 것 · 👥 잘 맞는 띠와 조심할 띠",
+            tr("⏰ 시간대별 운세 · 💕💰💼 연애·금전·직장 자세히 · 🍀 행운 아이템과 피할 것 · 👥 잘 맞는 띠와 조심할 띠", "⏰ Fortune by time of day · 💕💰💼 love, money & work in detail · 🍀 lucky items & things to avoid · 👥 matching and clashing signs"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -178,16 +179,16 @@ private fun DailyDetailSection(chart: SajuChart, date: LocalDate, bokTick: Int, 
                     tick++
                     onBokChanged()
                 } else {
-                    Toast.makeText(context, "복주머니가 부족해요. 아래 복주머니 카드에서 출석 체크나 광고 보기로 모아 보세요!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, tr("복주머니가 부족해요. 아래 복주머니 카드에서 출석 체크나 광고 보기로 모아 보세요!", "Not enough lucky pouches. Collect more by checking in or watching an ad in the pouch card below!"), Toast.LENGTH_LONG).show()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("🧧 복주머니 ${BokStore.DAILY_COST}개로 열기 (보유 ${count}개)")
+            Text(tr("🧧 복주머니 ${BokStore.DAILY_COST}개로 열기 (보유 ${count}개)", "🧧 Open with ${BokStore.DAILY_COST} pouches (${count} owned)"))
         }
         if (!enough) {
             Text(
-                "복주머니는 매일 출석 체크(+1)와 광고 보기(+2)로 모을 수 있어요.",
+                tr("복주머니는 매일 출석 체크(+1)와 광고 보기(+2)로 모을 수 있어요.", "Collect lucky pouches by checking in daily (+1) and watching ads (+2)."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -196,7 +197,7 @@ private fun DailyDetailSection(chart: SajuChart, date: LocalDate, bokTick: Int, 
     }
 
     val d = remember(chart, date) { DailyDetail.of(chart, date) }
-    Text("⏰ 시간대별 운세", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(tr("⏰ 시간대별 운세", "⏰ By time of day"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     d.periods.forEach { p ->
         Column {
             Text(
@@ -207,16 +208,16 @@ private fun DailyDetailSection(chart: SajuChart, date: LocalDate, bokTick: Int, 
             Text(p.text, style = MaterialTheme.typography.bodyMedium)
         }
     }
-    Text("💕 연애", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(tr("💕 연애", "💕 Love"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     Text(d.love, style = MaterialTheme.typography.bodyMedium)
-    Text("💰 금전", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(tr("💰 금전", "💰 Money"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     Text(d.money, style = MaterialTheme.typography.bodyMedium)
-    Text("💼 직장·학업", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(tr("💼 직장·학업", "💼 Work & study"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     Text(d.work, style = MaterialTheme.typography.bodyMedium)
-    Text("🍀 행운 아이템  ${d.luckyItems.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
-    Text("🚫 피할 것  ${d.avoid.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
-    Text("👥 잘 맞는 띠  ${d.goodZodiac.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
-    Text("⚠️ 조심할 띠  ${d.cautionZodiac.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+    Text(tr("🍀 행운 아이템  ${d.luckyItems.joinToString(", ")}", "🍀 Lucky items  ${d.luckyItems.joinToString(", ")}"), style = MaterialTheme.typography.bodyMedium)
+    Text(tr("🚫 피할 것  ${d.avoid.joinToString(", ")}", "🚫 Avoid  ${d.avoid.joinToString(", ")}"), style = MaterialTheme.typography.bodyMedium)
+    Text(tr("👥 잘 맞는 띠  ${d.goodZodiac.joinToString(", ")}", "👥 Matching signs  ${d.goodZodiac.joinToString(", ")}"), style = MaterialTheme.typography.bodyMedium)
+    Text(tr("⚠️ 조심할 띠  ${d.cautionZodiac.joinToString(", ")}", "⚠️ Signs to watch  ${d.cautionZodiac.joinToString(", ")}"), style = MaterialTheme.typography.bodyMedium)
 }
 
 /** 5일 점수 꺾은선 그래프. 날짜를 누르면 그날 운세를 보여 줍니다. */

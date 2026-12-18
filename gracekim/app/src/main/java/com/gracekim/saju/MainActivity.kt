@@ -17,6 +17,8 @@ import com.gracekim.saju.ads.Ads
 import com.gracekim.saju.core.Compatibility
 import com.gracekim.saju.core.Gender
 import com.gracekim.saju.core.SajuCalculator
+import com.gracekim.saju.core.t
+import com.gracekim.saju.i18n.AppLang
 import com.gracekim.saju.data.ProfileStore
 import com.gracekim.saju.notify.MorningNotifier
 import com.gracekim.saju.widget.FortuneWidget
@@ -30,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AppLang.apply(this)
         Ads.initialize(this)
         MorningNotifier.ensureChannel(this)
         MorningNotifier.schedule(this)
@@ -101,9 +104,9 @@ fun SajuApp() {
                 form = partnerForm,
                 onFormChange = { partnerForm = it },
                 onSubmit = { showPartner(it) },
-                title = "궁합 보기",
-                intro = "궁합을 볼 상대방의 정보를 입력해 주세요.",
-                submitLabel = "궁합 보기",
+                title = t("궁합 보기", "Compatibility"),
+                intro = t("궁합을 볼 상대방의 정보를 입력해 주세요.", "Enter your partner's birth details."),
+                submitLabel = t("궁합 보기", "Check compatibility"),
                 onBack = { screen = Screen.RESULT },
                 savedProfiles = profiles.filterNot { it == me },
                 onPickProfile = {

@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,10 +68,10 @@ fun TarotSection(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = 
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("🃏 오늘의 타로", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("🃏 오늘의 타로", "🃏 Today's Tarot"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (pick < 0) {
                 Text(
-                    "마음속으로 오늘 궁금한 것을 떠올리고, 끌리는 카드 한 장을 골라 주세요.",
+                    tr("마음속으로 오늘 궁금한 것을 떠올리고, 끌리는 카드 한 장을 골라 주세요.", "Think of a question for today, then pick the card you feel drawn to."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -92,22 +93,22 @@ fun TarotSection(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = 
                     Spacer(Modifier.width(14.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${d.card.roman}. ${d.card.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(d.card.english, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!com.gracekim.saju.core.I18n.isEn) Text(d.card.english, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            if (d.reversed) "역방향 🔄" else "정방향 ✨",
+                            if (d.reversed) tr("역방향 🔄", "Reversed 🔄") else tr("정방향 ✨", "Upright ✨"),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text("키워드: ${d.card.keyword}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(tr("키워드: ${d.card.keyword}", "Keywords: ${d.card.keyword}"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     }
                 }
                 Text(if (d.reversed) d.card.reversed else d.card.upright, style = MaterialTheme.typography.bodyMedium)
-                Text("💕 연애  ${d.card.love}", style = MaterialTheme.typography.bodyMedium)
-                Text("💼 일·금전  ${d.card.work}", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("💕 연애  ${d.card.love}", "💕 Love  ${d.card.love}"), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("💼 일·금전  ${d.card.work}", "💼 Work & money  ${d.card.work}"), style = MaterialTheme.typography.bodyMedium)
                 Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)) {
                     Text(
-                        "💡 오늘의 한마디: ${d.card.advice}",
+                        tr("💡 오늘의 한마디: ${d.card.advice}", "💡 Today's word: ${d.card.advice}"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -141,13 +142,13 @@ fun TarotSection(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = 
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            if (enough) "🧧 복주머니 ${BokStore.TAROT_COST}개로 한 장 더 뽑기 (오늘 ${extra}/${BokStore.TAROT_EXTRA_MAX})"
-                            else "복주머니가 부족해요 · 출석이나 광고로 모아 보세요",
+                            if (enough) tr("🧧 복주머니 ${BokStore.TAROT_COST}개로 한 장 더 뽑기 (오늘 ${extra}/${BokStore.TAROT_EXTRA_MAX})", "🧧 Draw another for ${BokStore.TAROT_COST} pouches (today ${extra}/${BokStore.TAROT_EXTRA_MAX})")
+                            else tr("복주머니가 부족해요 · 출석이나 광고로 모아 보세요", "Not enough pouches · collect more by checking in or watching ads"),
                         )
                     }
                 }
                 Text(
-                    "무료 카드는 하루에 한 장, 복주머니로 하루 최대 ${BokStore.TAROT_EXTRA_MAX}장 더 뽑을 수 있어요. (재미로 보는 타로예요)",
+                    tr("무료 카드는 하루에 한 장, 복주머니로 하루 최대 ${BokStore.TAROT_EXTRA_MAX}장 더 뽑을 수 있어요. (재미로 보는 타로예요)", "One free card a day, plus up to ${BokStore.TAROT_EXTRA_MAX} more with lucky pouches. (Tarot is just for fun.)"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -169,11 +170,11 @@ private fun ExtraCard(order: Int, x: Tarot.Draw) {
             Spacer(Modifier.width(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    "${order}번째 카드 · ${x.card.name} ${if (x.reversed) "🔄" else "✨"}",
+                    tr("${order}번째 카드", "Card $order") + " · ${x.card.name} ${if (x.reversed) "🔄" else "✨"}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                Text("키워드: ${x.card.keyword}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(tr("키워드: ${x.card.keyword}", "Keywords: ${x.card.keyword}"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                 Text(if (x.reversed) x.card.reversed else x.card.upright, style = MaterialTheme.typography.bodySmall)
                 Text("💡 ${x.card.advice}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
@@ -195,7 +196,7 @@ private fun CardBack(modifier: Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("🌙", fontSize = 26.sp)
             Text("✦", color = Gold, fontSize = 18.sp)
-            Text("터치", color = Color.White, fontSize = 11.sp)
+            Text(tr("터치", "Tap"), color = Color.White, fontSize = 11.sp)
         }
     }
 }
@@ -241,12 +242,12 @@ fun ZodiacSection(chart: SajuChart) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("🐯 띠별 운세", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text("오늘") })
-                FilterChip(selected = mode == nextYear, onClick = { mode = nextYear }, label = { Text("${nextYear}년") })
+                Text(tr("🐯 띠별 운세", "🐯 Zodiac fortunes"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text(tr("오늘", "Today")) })
+                FilterChip(selected = mode == nextYear, onClick = { mode = nextYear }, label = { Text(tr("${nextYear}년", "$nextYear")) })
             }
             Text(
-                "가족·친구의 띠도 찾아보세요. 내 띠(${Explain.animalEmoji(mine)} ${mine.animal}띠)는 맨 위에 보여 드려요.",
+                tr("가족·친구의 띠도 찾아보세요. 내 띠(${Explain.animalEmoji(mine)} ${mine.animal}띠)는 맨 위에 보여 드려요.", "Look up family and friends' signs too. Your sign (${Explain.animalEmoji(mine)} ${mine.animalEn}) is shown at the top."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -267,12 +268,12 @@ fun ZodiacSection(chart: SajuChart) {
                             Text(Explain.animalEmoji(f.branch), fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
                             Column(Modifier.widthIn(min = 92.dp)) {
                                 Text(
-                                    "${f.branch.animal}띠" + if (isMine) " (나)" else "",
+                                    tr("${f.branch.animal}띠", f.branch.animalEn) + if (isMine) tr(" (나)", " (me)") else "",
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    Zodiac.birthYears(f.branch, today.year, 4).joinToString("·") { (it % 100).toString().padStart(2, '0') } + "년생",
+                                    Zodiac.birthYears(f.branch, today.year, 4).joinToString("·") { (it % 100).toString().padStart(2, '0') } + tr("년생", ""),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -292,7 +293,7 @@ fun ZodiacSection(chart: SajuChart) {
                                 )
                             }
                             Text(
-                                "${f.score}점",
+                                tr("${f.score}점", "${f.score} pts"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(start = 8.dp),

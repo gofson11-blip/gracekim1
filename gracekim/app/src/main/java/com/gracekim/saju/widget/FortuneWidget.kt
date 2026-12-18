@@ -1,5 +1,7 @@
 package com.gracekim.saju.widget
 
+import com.gracekim.saju.core.t
+import com.gracekim.saju.i18n.AppLang
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -30,6 +32,7 @@ class FortuneWidget : AppWidgetProvider() {
         }
 
         private fun update(context: Context, manager: AppWidgetManager, id: Int) {
+            AppLang.apply(context)
             val views = RemoteViews(context.packageName, R.layout.widget_fortune)
             val profile = ProfileStore(context).load().firstOrNull()
             val chart = profile?.let { runCatching { SajuCalculator.calculate(it.toBirthInput()) }.getOrNull() }
@@ -41,15 +44,15 @@ class FortuneWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_lucky, "")
             } else {
                 val f = DailyFortune.of(chart, today)
-                val name = profile.name.ifBlank { "나" }
-                views.setTextViewText(R.id.widget_title, "사주사랑 · ${name}의 오늘")
+                val name = profile.name.ifBlank { t("나", "Me") }
+                views.setTextViewText(R.id.widget_title, t("사주사랑 · ${name}의 오늘", "Saju Love · ${name}'s day"))
                 views.setTextViewText(R.id.widget_score, f.score.toString())
                 views.setTextViewText(R.id.widget_headline, f.headline)
                 views.setTextViewText(
                     R.id.widget_sub,
-                    "${today.format(DateTimeFormatter.ofPattern("M월 d일"))} · ${f.dayPillar.korean}일 · ${f.tenGod.korean}",
+                    "${AppLang.monthDay(today)} · ${t(f.dayPillar.korean + "일", f.dayPillar.label + " day")} · ${f.tenGod.label}",
                 )
-                views.setTextViewText(R.id.widget_lucky, "행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers} · ${f.luckyDirection}")
+                views.setTextViewText(R.id.widget_lucky, t("행운의 색 ${f.luckyColor} · 숫자 ${f.luckyNumbers} · ${f.luckyDirection}", "Lucky color ${f.luckyColor} · numbers ${f.luckyNumbers} · ${f.luckyDirection}"))
             }
             val pending = PendingIntent.getActivity(
                 context,

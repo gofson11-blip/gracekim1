@@ -1,5 +1,6 @@
 package com.gracekim.saju.ui
 
+import com.gracekim.saju.core.t as tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +42,7 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
     val rewardedAd = rememberRewardedAd()
     val ym = YearMonth.now()
     val personKey = personKeyOf(chart)
-    val whose = chart.input.name.takeIf { it.isNotBlank() }?.let { "${it}님의" } ?: "나의"
+    val whose = chart.input.name.takeIf { it.isNotBlank() }?.let { tr("${it}님의", "$it's") } ?: tr("나의", "My")
     var unlocked by remember(bokTick, personKey) { mutableStateOf(store.isUnlocked(ym, personKey)) }
 
     Card(
@@ -50,11 +51,11 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🧧 오늘의 복주머니", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("보유 ${state.count}개", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(tr("🧧 오늘의 복주머니", "🧧 Today's lucky pouches"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(tr("보유 ${state.count}개", "${state.count} owned"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
             Text(
-                "매일 출석하면 복주머니 1개, 7일 연속이면 보너스 3개! 지금 연속 ${state.streak}일째예요.",
+                tr("매일 출석하면 복주머니 1개, 7일 연속이면 보너스 3개! 지금 연속 ${state.streak}일째예요.", "Check in daily for 1 pouch, and get 3 bonus pouches for a 7-day streak! Current streak: ${state.streak} days."),
                 style = MaterialTheme.typography.bodySmall,
             )
             Button(
@@ -62,12 +63,12 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
                     val got = store.checkIn()
                     state = store.state()
                     onBokChanged()
-                    message = if (got > 1) "🎉 7일 연속 출석! 복주머니 ${got}개를 받았어요." else "🧧 복주머니 1개를 받았어요!"
+                    message = if (got > 1) tr("🎉 7일 연속 출석! 복주머니 ${got}개를 받았어요.", "🎉 7-day streak! You got $got lucky pouches.") else tr("🧧 복주머니 1개를 받았어요!", "🧧 You got 1 lucky pouch!")
                 },
                 enabled = !state.checkedToday,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (state.checkedToday) "✅ 오늘 출석 완료" else "출석하고 복주머니 받기 (+1)")
+                Text(if (state.checkedToday) tr("✅ 오늘 출석 완료", "✅ Checked in today") else tr("출석하고 복주머니 받기 (+1)", "Check in for a lucky pouch (+1)"))
             }
             OutlinedButton(
                 onClick = {
@@ -75,32 +76,32 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
                         store.adReward()
                         state = store.state()
                         onBokChanged()
-                        message = "🧧 복주머니 2개를 받았어요!"
+                        message = tr("🧧 복주머니 2개를 받았어요!", "🧧 You got 2 lucky pouches!")
                     }
                 },
                 enabled = !state.adUsedToday,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (state.adUsedToday) "오늘 광고 보상은 받았어요" else "▶ 광고 보고 복주머니 2개 더 받기")
+                Text(if (state.adUsedToday) tr("오늘 광고 보상은 받았어요", "Today's ad reward received") else tr("▶ 광고 보고 복주머니 2개 더 받기", "▶ Watch an ad for 2 more pouches"))
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
 
             HorizontalDivider()
             Text(
-                "🔮 $whose ${ym.monthValue}월 행운 처방전 (복주머니 ${BokStore.COST}개)",
+                tr("🔮 $whose ${ym.monthValue}월 행운 처방전 (복주머니 ${BokStore.COST}개)", "🔮 $whose luck guide for ${java.time.Month.of(ym.monthValue).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)} (${BokStore.COST} pouches)"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
             if (unlocked) {
                 MonthGuideContent(MonthGuide.of(chart, ym))
                 Text(
-                    "👨‍👩‍👧 목록에 저장한 가족·친구의 처방전도 한 사람당 복주머니 ${BokStore.COST}개로 열 수 있어요. (위 👥 목록에서 사람을 골라 보세요)",
+                    tr("👨‍👩‍👧 목록에 저장한 가족·친구의 처방전도 한 사람당 복주머니 ${BokStore.COST}개로 열 수 있어요. (위 👥 목록에서 사람을 골라 보세요)", "👨‍👩‍👧 You can open guides for saved family and friends too, ${BokStore.COST} pouches each. (Pick someone from the 👥 list above.)"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(
-                    "이번 달 나에게 좋은 날 TOP 3, 조심할 날, 이달의 흐름과 행운 아이템을 알려 드려요.",
+                    tr("이번 달 나에게 좋은 날 TOP 3, 조심할 날, 이달의 흐름과 행운 아이템을 알려 드려요.", "Shows your top 3 days this month, a day to be careful, the month's flow and lucky items."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Button(
@@ -114,7 +115,7 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
                     enabled = state.count >= BokStore.COST,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (state.count >= BokStore.COST) "복주머니 ${BokStore.COST}개로 열기" else "복주머니를 ${BokStore.COST - state.count}개 더 모아 주세요")
+                    Text(if (state.count >= BokStore.COST) tr("복주머니 ${BokStore.COST}개로 열기", "Open with ${BokStore.COST} pouches") else tr("복주머니를 ${BokStore.COST - state.count}개 더 모아 주세요", "Collect ${BokStore.COST - state.count} more pouches"))
                 }
             }
         }
@@ -123,7 +124,7 @@ fun BokCard(chart: SajuChart, bokTick: Int = 0, onBokChanged: () -> Unit = {}) {
 
 @Composable
 private fun MonthGuideContent(g: MonthGuide.Guide) {
-    val fmt = DateTimeFormatter.ofPattern("M월 d일 (E)")
+    val fmt = if (com.gracekim.saju.core.I18n.isEn) DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH) else DateTimeFormatter.ofPattern("M월 d일 (E)")
     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
         Column(
             Modifier
@@ -131,16 +132,16 @@ private fun MonthGuideContent(g: MonthGuide.Guide) {
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (g.monthText.isNotBlank()) Text("📅 이달의 흐름: ${g.monthText}", style = MaterialTheme.typography.bodyMedium)
-            Text("🌟 좋은 날 TOP 3", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (g.monthText.isNotBlank()) Text(tr("📅 이달의 흐름: ${g.monthText}", "📅 This month: ${g.monthText}"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("🌟 좋은 날 TOP 3", "🌟 Top 3 days"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             g.goodDays.forEach {
-                Text("· ${it.date.format(fmt)} ${it.score}점 — ${it.headline}", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("· ${it.date.format(fmt)} ${it.score}점 — ${it.headline}", "· ${it.date.format(fmt)} ${it.score} pts — ${it.headline}"), style = MaterialTheme.typography.bodyMedium)
             }
-            Text("⚠️ 조심하면 좋은 날", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text("· ${g.cautionDay.date.format(fmt)} ${g.cautionDay.score}점 — ${g.cautionDay.headline}", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("⚠️ 조심하면 좋은 날", "⚠️ A day to be careful"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(tr("· ${g.cautionDay.date.format(fmt)} ${g.cautionDay.score}점 — ${g.cautionDay.headline}", "· ${g.cautionDay.date.format(fmt)} ${g.cautionDay.score} pts — ${g.cautionDay.headline}"), style = MaterialTheme.typography.bodyMedium)
             if (g.advice.isNotBlank()) Text("💡 ${g.advice}", style = MaterialTheme.typography.bodyMedium)
             Text(
-                "🍀 이달의 행운: ${g.lucky.color} · 숫자 ${g.lucky.numbers} · ${g.lucky.direction} · ${g.lucky.items}",
+                tr("🍀 이달의 행운: ${g.lucky.color} · 숫자 ${g.lucky.numbers} · ${g.lucky.direction} · ${g.lucky.items}", "🍀 Lucky this month: ${g.lucky.color} · numbers ${g.lucky.numbers} · ${g.lucky.direction} · ${g.lucky.items}"),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
