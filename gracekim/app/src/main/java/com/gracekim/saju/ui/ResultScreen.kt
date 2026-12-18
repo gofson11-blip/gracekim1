@@ -85,7 +85,7 @@ fun ResultScreen(chart: SajuChart, onBack: () -> Unit, onCompatibility: () -> Un
                 title = { Text(tr("${name}의 사주", "${name}'s saju"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     TextButton(onClick = onBack) {
-                        Text(tr("👥 목록", colo, "👥 People", colo)) = MaterialTheme.colorScheme.onPrimary)
+                        Text(tr("👥 목록", "👥 People"), color = MaterialTheme.colorScheme.onPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
