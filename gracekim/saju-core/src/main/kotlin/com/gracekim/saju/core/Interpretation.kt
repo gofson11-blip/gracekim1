@@ -7,7 +7,7 @@ object Interpretation {
 
     data class DayMasterReading(val title: String, val nature: String, val strengths: String, val cautions: String)
 
-    fun dayMaster(stem: Stem): DayMasterReading = when (stem) {
+    fun dayMaster(stem: Stem): DayMasterReading = if (I18n.isEn) InterpretationEn.dayMaster(stem) else when (stem) {
         Stem.GAP -> DayMasterReading(
             "갑목(甲木) · 곧게 뻗은 큰 나무",
             "하늘을 향해 곧게 자라는 큰 나무처럼 목표가 분명하고 추진력이 강합니다. 정의감과 리더십이 있어 사람들을 이끄는 자리에 잘 어울립니다.",
@@ -70,7 +70,7 @@ object Interpretation {
         )
     }
 
-    fun tenGodMeaning(god: TenGod): String = when (god) {
+    fun tenGodMeaning(god: TenGod): String = if (I18n.isEn) InterpretationEn.tenGodMeaning(god) else when (god) {
         TenGod.BIGYEON -> "나와 같은 기운. 자립심, 동료, 형제, 경쟁"
         TenGod.GEOPJAE -> "나와 비슷하나 다른 기운. 승부욕, 추진력, 재물 경쟁"
         TenGod.SIKSIN -> "내가 낳는 기운. 표현력, 재능, 여유, 먹을 복"
@@ -83,7 +83,7 @@ object Interpretation {
         TenGod.JEONGIN -> "나를 돕는 바른 기운. 학문, 자격, 어머니, 후원"
     }
 
-    fun yearlyFortune(god: TenGod): String = when (god) {
+    fun yearlyFortune(god: TenGod): String = if (I18n.isEn) InterpretationEn.yearlyFortune(god) else when (god) {
         TenGod.BIGYEON -> "자기 주관이 뚜렷해지고 독립하려는 기운이 강해지는 해입니다. 협업은 좋지만 돈거래와 보증은 조심하세요."
         TenGod.GEOPJAE -> "경쟁이 치열해지고 지출이 늘기 쉬운 해입니다. 무리한 투자보다는 실력을 다지는 데 집중하면 좋습니다."
         TenGod.SIKSIN -> "재능을 마음껏 펼치고 일상에 여유가 생기는 해입니다. 새로운 취미나 창작, 건강 관리에도 좋은 시기입니다."
@@ -96,7 +96,7 @@ object Interpretation {
         TenGod.JEONGIN -> "도움을 주는 사람이 나타나고 배움에 좋은 해입니다. 문서·계약·시험 운이 따릅니다."
     }
 
-    fun elementAdvice(element: Element): String = when (element) {
+    fun elementAdvice(element: Element): String = if (I18n.isEn) InterpretationEn.elementAdvice(element) else when (element) {
         Element.WOOD -> "목(木) 기운이 부족합니다. 성장과 계획의 기운을 보충하세요. 초록색, 동쪽, 아침 산책, 식물 기르기, 새로운 배움이 도움이 됩니다."
         Element.FIRE -> "화(火) 기운이 부족합니다. 열정과 표현의 기운을 보충하세요. 붉은색, 남쪽, 햇볕 쬐기, 운동, 사람들과의 교류가 도움이 됩니다."
         Element.EARTH -> "토(土) 기운이 부족합니다. 안정과 신뢰의 기운을 보충하세요. 노란색·갈색, 규칙적인 생활, 등산, 꾸준한 루틴이 도움이 됩니다."
@@ -104,7 +104,7 @@ object Interpretation {
         Element.WATER -> "수(水) 기운이 부족합니다. 지혜와 휴식의 기운을 보충하세요. 검은색·남색, 북쪽, 충분한 수면, 독서와 명상이 도움이 됩니다."
     }
 
-    fun elementExcess(element: Element): String = when (element) {
+    fun elementExcess(element: Element): String = if (I18n.isEn) InterpretationEn.elementExcess(element) else when (element) {
         Element.WOOD -> "목(木) 기운이 강합니다. 추진력은 좋지만 고집이 세질 수 있으니 유연함을 챙기세요."
         Element.FIRE -> "화(火) 기운이 강합니다. 열정이 넘치지만 성급함과 감정 기복을 조심하세요."
         Element.EARTH -> "토(土) 기운이 강합니다. 듬직하지만 변화에 둔해질 수 있으니 새로운 시도를 해 보세요."
@@ -112,13 +112,14 @@ object Interpretation {
         Element.WATER -> "수(水) 기운이 강합니다. 지혜롭지만 걱정과 생각이 많아질 수 있으니 실행에 옮기는 연습을 하세요."
     }
 
-    fun strength(chart: SajuChart): String = if (chart.isStrong) {
+    fun strength(chart: SajuChart): String = if (I18n.isEn) InterpretationEn.strength(chart) else if (chart.isStrong) {
         "신강(身强) 사주에 가깝습니다. 스스로의 힘이 강해 주도적으로 일을 이끌어 가는 편입니다. 재능을 밖으로 펼치고(식상), 재물과 일(재성·관성)로 힘을 쓰면 좋습니다."
     } else {
         "신약(身弱) 사주에 가깝습니다. 섬세하고 주변과 조화를 잘 이룹니다. 배움과 후원(인성), 좋은 동료(비겁)의 도움을 받을 때 힘이 커집니다."
     }
 
     fun overallSummary(chart: SajuChart): String {
+        if (I18n.isEn) return InterpretationEn.overallSummary(chart)
         val counts = chart.elementCounts
         val maxCount = counts.values.max()
         val most = counts.filter { it.value == maxCount }.keys

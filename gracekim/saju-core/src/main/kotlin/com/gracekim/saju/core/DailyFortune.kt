@@ -41,16 +41,16 @@ object DailyFortune {
         val myBranch = chart.day.branch
         val relationNote = when {
             Relations.isSixCombination(myBranch, today.branch) -> {
-                score += 8; "오늘의 지지와 내 일지가 합(合)을 이룹니다. 사람들과 손발이 잘 맞는 날입니다."
+                score += 8; if (I18n.isEn) DailyFortuneEn.SIX else "오늘의 지지와 내 일지가 합(合)을 이룹니다. 사람들과 손발이 잘 맞는 날입니다."
             }
             Relations.isTripleCombination(myBranch, today.branch) -> {
-                score += 5; "오늘의 지지와 내 일지가 삼합을 이룹니다. 협력하면 일이 술술 풀립니다."
+                score += 5; if (I18n.isEn) DailyFortuneEn.TRIPLE else "오늘의 지지와 내 일지가 삼합을 이룹니다. 협력하면 일이 술술 풀립니다."
             }
             Relations.isClash(myBranch, today.branch) -> {
-                score -= 12; "오늘의 지지가 내 일지와 충(沖)합니다. 이동·계약·말다툼을 조심하고 일정에 여유를 두세요."
+                score -= 12; if (I18n.isEn) DailyFortuneEn.CLASH else "오늘의 지지가 내 일지와 충(沖)합니다. 이동·계약·말다툼을 조심하고 일정에 여유를 두세요."
             }
             Relations.isWonjin(myBranch, today.branch) -> {
-                score -= 6; "오늘의 지지가 내 일지와 원진입니다. 괜한 오해가 생기지 않도록 말을 아끼세요."
+                score -= 6; if (I18n.isEn) DailyFortuneEn.WONJIN else "오늘의 지지가 내 일지와 원진입니다. 괜한 오해가 생기지 않도록 말을 아끼세요."
             }
             else -> null
         }
@@ -74,7 +74,7 @@ object DailyFortune {
             health = health,
             relationNote = relationNote,
             luckyElement = lucky,
-            luckyColor = when (lucky) {
+            luckyColor = if (I18n.isEn) DailyFortuneEn.color(lucky) else when (lucky) {
                 Element.WOOD -> "초록색"; Element.FIRE -> "빨간색"; Element.EARTH -> "노란색"
                 Element.METAL -> "흰색"; Element.WATER -> "검정·남색"
             },
@@ -82,14 +82,14 @@ object DailyFortune {
                 Element.WOOD -> "3, 8"; Element.FIRE -> "2, 7"; Element.EARTH -> "5, 10"
                 Element.METAL -> "4, 9"; Element.WATER -> "1, 6"
             },
-            luckyDirection = when (lucky) {
+            luckyDirection = if (I18n.isEn) DailyFortuneEn.direction(lucky) else when (lucky) {
                 Element.WOOD -> "동쪽"; Element.FIRE -> "남쪽"; Element.EARTH -> "중앙"
                 Element.METAL -> "서쪽"; Element.WATER -> "북쪽"
             },
         )
     }
 
-    private fun texts(god: TenGod): Pair<String, String> = when (god) {
+    private fun texts(god: TenGod): Pair<String, String> = if (I18n.isEn) DailyFortuneEn.texts(god) else when (god) {
         TenGod.BIGYEON -> "내 뜻대로 움직이는 날" to "주관이 뚜렷해지고 스스로 해내려는 힘이 강한 날입니다. 혼자 하는 일에 집중하면 좋고, 친구나 동료와의 만남도 즐겁습니다."
         TenGod.GEOPJAE -> "경쟁과 지출을 조심하는 날" to "경쟁심이 올라오고 예상치 못한 지출이 생기기 쉽습니다. 충동구매와 돈 빌려주기는 오늘만큼은 미뤄 두세요."
         TenGod.SIKSIN -> "여유롭고 즐거운 날" to "마음이 편안하고 재능이 자연스럽게 드러나는 날입니다. 맛있는 음식, 취미, 창작 활동에 행운이 따릅니다."
@@ -102,7 +102,7 @@ object DailyFortune {
         TenGod.JEONGIN -> "도움을 받는 날" to "주변에서 도움의 손길이 오는 날입니다. 배우기, 계약서 검토, 시험 준비에 좋은 기운이 있습니다."
     }
 
-    private fun details(god: TenGod): Triple<String, String, String> = when (god) {
+    private fun details(god: TenGod): Triple<String, String, String> = if (I18n.isEn) DailyFortuneEn.details(god) else when (god) {
         TenGod.BIGYEON -> Triple("돈은 나가고 들어옴이 비슷합니다. 동업 제안은 신중히.", "편한 친구 같은 대화가 관계를 가깝게 합니다.", "기운은 좋은 편, 과한 운동만 조심하세요.")
         TenGod.GEOPJAE -> Triple("지출 주의! 지갑을 꼭 닫아 두세요.", "질투나 경쟁심이 생기기 쉬우니 너그럽게.", "스트레스성 두통·소화불량을 조심하세요.")
         TenGod.SIKSIN -> Triple("작은 즐거움에 쓰는 돈은 아깝지 않은 날.", "다정한 말 한마디가 큰 호감을 부릅니다.", "잘 먹고 잘 쉬는 날, 과식만 조심하세요.")

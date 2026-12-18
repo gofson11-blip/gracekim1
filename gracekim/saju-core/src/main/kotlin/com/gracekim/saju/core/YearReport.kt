@@ -20,7 +20,9 @@ object YearReport {
         val cautionMonths: List<ScoredMonth>,
     )
 
-    private fun colorName(e: Element) = when (e) {
+    private fun colorName(e: Element) = if (I18n.isEn) when (e) {
+        Element.WOOD -> "Blue"; Element.FIRE -> "Red"; Element.EARTH -> "Golden"; Element.METAL -> "White"; Element.WATER -> "Black"
+    } else when (e) {
         Element.WOOD -> "푸른"
         Element.FIRE -> "붉은"
         Element.EARTH -> "황금"
@@ -49,7 +51,18 @@ object YearReport {
         return score.coerceIn(40, 98)
     }
 
-    fun keyword(g: TenGod): String = when (g) {
+    fun keyword(g: TenGod): String = if (I18n.isEn) when (g) {
+        TenGod.BIGYEON -> "Independence & confidence"
+        TenGod.GEOPJAE -> "Challenge & competition"
+        TenGod.SIKSIN -> "Ease & talent"
+        TenGod.SANGGWAN -> "Expression & change"
+        TenGod.PYEONJAE -> "Opportunity & expansion"
+        TenGod.JEONGJAE -> "Stability & reward"
+        TenGod.PYEONGWAN -> "Responsibility & growth"
+        TenGod.JEONGGWAN -> "Recognition & honor"
+        TenGod.PYEONIN -> "Learning & inner self"
+        TenGod.JEONGIN -> "Support & documents"
+    } else when (g) {
         TenGod.BIGYEON -> "독립과 자신감"
         TenGod.GEOPJAE -> "도전과 경쟁"
         TenGod.SIKSIN -> "여유와 재능"
@@ -67,6 +80,7 @@ object YearReport {
         val dm = chart.dayMaster
         val stemGod = TenGod.of(dm, pillar.stem)
         val branchGod = TenGod.of(dm, pillar.branch)
+        if (I18n.isEn) return buildEn(chart, year, ageThisYear, pillar, stemGod, branchGod)
         val title = "${year}년 ${pillar.korean}(${pillar.hanja})년 · ${colorName(pillar.stem.element)} ${pillar.branch.animal}의 해"
 
         val paragraphs = mutableListOf<String>()
@@ -117,5 +131,42 @@ object YearReport {
             bestMonths = best,
             cautionMonths = caution,
         )
+    }
+
+    private fun buildEn(chart: SajuChart, year: Int, ageThisYear: Int, pillar: Pillar, stemGod: TenGod, branchGod: TenGod): Report {
+        val dm = chart.dayMaster
+        val title = "$year · ${pillar.label} (${pillar.hanja}) · Year of the ${colorName(pillar.stem.element)} ${pillar.branch.animalEn}"
+        val paragraphs = mutableListOf<String>()
+        paragraphs += "$year is a ${pillar.label} year, where ${Explain.stemEmoji(pillar.stem)} ${pillar.stem.label} meets ${Explain.animalEmoji(pillar.branch)} the ${pillar.branch.animalEn} (${pillar.branch.element.english}). " +
+            "For you, born with the energy of ${Explain.stemImage(dm)}, this is a year of \"${keyword(stemGod)}.\""
+        paragraphs += Interpretation.yearlyFortune(stemGod) + " " + Explain.tenGodExplain(stemGod)
+        paragraphs += "In the second half of the year, the energy of ${branchGod.english} (${Explain.tenGodShort(branchGod)}) grows stronger. " +
+            Explain.tenGodExplain(branchGod)
+        val mine = chart.day.branch
+        val myYear = chart.year.branch
+        paragraphs += when {
+            Relations.isSixCombination(mine, pillar.branch) ->
+                "This year's branch forms a harmony with your spouse palace. Your luck with people is good—a year to meet helpers or good connections."
+            Relations.isTripleCombination(mine, pillar.branch) ->
+                "This year's branch forms a triple harmony with your spouse palace. Join forces with the people around you and things flow smoothly."
+            Relations.isClash(mine, pillar.branch) ->
+                "This year's branch clashes with your spouse palace. Changes like moving or switching jobs come easily, so prepare well before big decisions."
+            Relations.isWonjin(mine, pillar.branch) ->
+                "This year's branch is in tension (Wonjin) with your spouse palace. Small misunderstandings with close people come easily, so choose your words carefully."
+            Relations.isClash(myYear, pillar.branch) ->
+                "This year faces your own zodiac sign. Your surroundings may change easily, so take a little extra care of your health and safety."
+            pillar.branch == myYear ->
+                "This is the year of your own zodiac sign. Great for a fresh start—just don't overdo it."
+            else -> "There's no big clash between this year's branch and your chart, so it flows steadily, rewarding the effort you put in."
+        }
+        chart.daeunAt(ageThisYear)?.let { d ->
+            val g = TenGod.of(dm, d.pillar.stem)
+            paragraphs += "The big flow of your current ${d.pillar.label} 10-year luck (ages ${d.startAge}–${d.startAge + 9}): ${Explain.daeunMeaning(g)}"
+        }
+        val months = Detail.monthlyFortunes(chart, year).map { ScoredMonth(it, scoreOf(chart, it.god, it.pillar.branch)) }
+        val best = months.sortedByDescending { it.score }.take(3).sortedBy { months.indexOf(it) }
+        val caution = months.sortedBy { it.score }.take(2).sortedBy { months.indexOf(it) }
+        return Report(year, pillar, title, stemGod, branchGod, scoreOf(chart, stemGod, pillar.branch), keyword(stemGod),
+            paragraphs, Detail.yearAreas(stemGod), months, best, caution)
     }
 }

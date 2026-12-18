@@ -27,7 +27,9 @@ object Tarot {
         "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI",
     )
 
-    val cards: List<Card> = listOf(
+    val cards: List<Card> get() = if (I18n.isEn) TarotEn.cards else cardsKo
+
+    private val cardsKo: List<Card> = listOf(
         Card(0, "바보", "The Fool", "🎒", "새로운 시작 · 자유",
             "두려움 없이 첫발을 내딛는 날이에요. 계획보다 마음이 이끄는 대로 움직일 때 뜻밖의 즐거움이 찾아와요.",
             "설레는 새 인연이나 관계의 새로운 국면이 시작될 수 있어요.",

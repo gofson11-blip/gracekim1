@@ -18,11 +18,12 @@ data class DailyDetailResult(
 
 object DailyDetail {
 
-    private val periodBranches = listOf(
-        Triple("오전", "07~11시", listOf(Branch.JIN, Branch.SA)),
-        Triple("오후", "11~17시", listOf(Branch.O, Branch.MI, Branch.SHIN)),
-        Triple("저녁", "17~23시", listOf(Branch.YU, Branch.SUL, Branch.HAE)),
-    )
+    private val periodBranches
+        get() = listOf(
+            Triple(t("오전", "Morning"), t("07~11시", "7–11 AM"), listOf(Branch.JIN, Branch.SA)),
+            Triple(t("오후", "Afternoon"), t("11~17시", "11 AM–5 PM"), listOf(Branch.O, Branch.MI, Branch.SHIN)),
+            Triple(t("저녁", "Evening"), t("17~23시", "5–11 PM"), listOf(Branch.YU, Branch.SUL, Branch.HAE)),
+        )
 
     fun of(chart: SajuChart, date: LocalDate): DailyDetailResult {
         val today = SajuCalculator.dayPillarOf(date)
@@ -70,8 +71,8 @@ object DailyDetail {
             work = work,
             luckyItems = luckyItems(lucky),
             avoid = avoidList(god),
-            goodZodiac = good.map { "${it.animal}띠" },
-            cautionZodiac = caution.map { "${it.animal}띠" },
+            goodZodiac = good.map { t("${it.animal}띠", it.animalEn) },
+            cautionZodiac = caution.map { t("${it.animal}띠", it.animalEn) },
         )
     }
 
@@ -87,6 +88,7 @@ object DailyDetail {
     }
 
     private fun periodText(g: TenGod, stars: Int, clash: Boolean): String {
+        if (I18n.isEn) return DailyDetailEn.periodCore(g) + DailyDetailEn.periodTail(clash, stars)
         val core = when (g) {
             TenGod.BIGYEON, TenGod.GEOPJAE -> "내 힘으로 밀고 나가기 좋은 시간입니다. 혼자 하는 일에 집중해 보세요."
             TenGod.SIKSIN, TenGod.SANGGWAN -> "아이디어와 말솜씨가 살아나는 시간입니다. 대화, 발표, 창작에 좋습니다."
@@ -103,7 +105,7 @@ object DailyDetail {
         return core + tail
     }
 
-    private fun longTexts(g: TenGod): Triple<String, String, String> = when (g) {
+    private fun longTexts(g: TenGod): Triple<String, String, String> = if (I18n.isEn) DailyDetailEn.longTexts(g) else when (g) {
         TenGod.BIGYEON -> Triple(
             "친구처럼 편안한 대화가 마음을 가깝게 만듭니다. 연인이 있다면 함께 운동이나 산책을 해 보세요. 혼자라면 친구 모임에서 좋은 인연을 만날 수 있습니다.",
             "들어오는 만큼 나가는 날입니다. 동업이나 돈을 합치자는 제안은 오늘 결정하지 마세요. 더치페이가 마음 편한 날입니다.",
@@ -156,7 +158,7 @@ object DailyDetail {
         )
     }
 
-    private fun luckyItems(e: Element): List<String> = when (e) {
+    private fun luckyItems(e: Element): List<String> = if (I18n.isEn) DailyDetailEn.luckyItems(e) else when (e) {
         Element.WOOD -> listOf("초록색 소품", "화분·식물", "나무 젓가락이나 연필")
         Element.FIRE -> listOf("빨간색 포인트", "향초·조명", "따뜻한 차")
         Element.EARTH -> listOf("노란색·베이지 옷", "도자기 컵", "고구마·견과류 간식")
@@ -164,7 +166,7 @@ object DailyDetail {
         Element.WATER -> listOf("검정·남색 옷", "물병·텀블러", "생수 한 잔")
     }
 
-    private fun avoidList(g: TenGod): List<String> = when (g) {
+    private fun avoidList(g: TenGod): List<String> = if (I18n.isEn) DailyDetailEn.avoidList(g) else when (g) {
         TenGod.BIGYEON -> listOf("동업 결정", "고집 부리기")
         TenGod.GEOPJAE -> listOf("충동구매", "돈 빌려주기", "남과 비교하기")
         TenGod.SIKSIN -> listOf("과식·야식", "게으름")

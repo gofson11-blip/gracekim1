@@ -7,6 +7,7 @@ object Explain {
 
     /** 받침 유무에 따라 조사를 고릅니다. 예) josa("용", "을", "를") = "용을" */
     fun josa(word: String, withBatchim: String, withoutBatchim: String): String {
+        if (I18n.isEn) return word
         val c = word.lastOrNull { it in '가'..'힣' } ?: return word + withoutBatchim
         return word + if ((c.code - 0xAC00) % 28 != 0) withBatchim else withoutBatchim
     }
@@ -17,7 +18,7 @@ object Explain {
         Stem.GI -> "🌾"; Stem.GYEONG -> "🪨"; Stem.SIN -> "💎"; Stem.IM -> "🌊"; Stem.GYE -> "💧"
     }
 
-    fun stemImage(s: Stem): String = when (s) {
+    fun stemImage(s: Stem): String = if (I18n.isEn) ExplainEn.stemImage(s) else when (s) {
         Stem.GAP -> "큰 나무"; Stem.EUL -> "풀과 꽃"; Stem.BYEONG -> "태양"; Stem.JEONG -> "촛불"; Stem.MU -> "큰 산"
         Stem.GI -> "논밭"; Stem.GYEONG -> "바위와 쇠"; Stem.SIN -> "보석"; Stem.IM -> "바다"; Stem.GYE -> "빗물"
     }
@@ -28,13 +29,13 @@ object Explain {
         Branch.O -> "🐴"; Branch.MI -> "🐑"; Branch.SHIN -> "🐵"; Branch.YU -> "🐔"; Branch.SUL -> "🐶"; Branch.HAE -> "🐷"
     }
 
-    fun season(b: Branch): String = when (b) {
+    fun season(b: Branch): String = if (I18n.isEn) ExplainEn.season(b) else when (b) {
         Branch.JA -> "한겨울(12월)"; Branch.CHUK -> "늦겨울(1월)"; Branch.IN -> "초봄(2월)"; Branch.MYO -> "봄(3월)"
         Branch.JIN -> "늦봄(4월)"; Branch.SA -> "초여름(5월)"; Branch.O -> "한여름(6월)"; Branch.MI -> "늦여름(7월)"
         Branch.SHIN -> "초가을(8월)"; Branch.YU -> "가을(9월)"; Branch.SUL -> "늦가을(10월)"; Branch.HAE -> "초겨울(11월)"
     }
 
-    fun animalPersonality(b: Branch): String = when (b) {
+    fun animalPersonality(b: Branch): String = if (I18n.isEn) ExplainEn.animalPersonality(b) else when (b) {
         Branch.JA -> "영리하고 눈치가 빠르며 부지런해요. 기회를 잘 잡는 재주가 있어요."
         Branch.CHUK -> "성실하고 우직해요. 한번 시작한 일은 끝까지 해내는 끈기가 있어요."
         Branch.IN -> "용감하고 당당해요. 리더십이 있고 정의감이 강해요."
@@ -52,7 +53,7 @@ object Explain {
     // ── 오행 ───────────────────────────────────────────────
     data class ElementInfo(val emoji: String, val thing: String, val keywords: String, val meaning: String)
 
-    fun element(e: Element): ElementInfo = when (e) {
+    fun element(e: Element): ElementInfo = if (I18n.isEn) ExplainEn.element(e) else when (e) {
         Element.WOOD -> ElementInfo("🌳", "나무", "성장 · 시작 · 배려", "봄처럼 쭉쭉 뻗어 나가는 기운이에요. 새로운 시작, 성장, 인자함을 뜻해요.")
         Element.FIRE -> ElementInfo("🔥", "불", "열정 · 표현 · 밝음", "여름 햇살처럼 뜨거운 기운이에요. 열정, 표현력, 예의를 뜻해요.")
         Element.EARTH -> ElementInfo("⛰️", "흙", "안정 · 믿음 · 포용", "모든 것을 받쳐 주는 땅의 기운이에요. 안정감, 신뢰, 중재를 뜻해요.")
@@ -61,7 +62,7 @@ object Explain {
     }
 
     /** 오행 개수를 쉬운 말로 */
-    fun elementStatus(count: Int): String = when {
+    fun elementStatus(count: Int): String = if (I18n.isEn) ExplainEn.elementStatus(count) else when {
         count == 0 -> "없음"
         count == 1 -> "조금 부족"
         count == 2 -> "적당"
@@ -73,7 +74,7 @@ object Explain {
     data class PillarRole(val name: String, val short: String, val meaning: String)
 
     /** index: 0=시주, 1=일주, 2=월주, 3=년주 */
-    fun pillarRole(index: Int): PillarRole = when (index) {
+    fun pillarRole(index: Int): PillarRole = if (I18n.isEn) ExplainEn.pillarRole(index) else when (index) {
         0 -> PillarRole("시주", "자녀·노년", "태어난 시간의 기둥 · 열매. 자녀, 노년(60세 이후), 마무리를 봐요.")
         1 -> PillarRole("일주", "나·배우자", "태어난 날의 기둥 · 꽃. 나 자신과 배우자, 중년(40~60세)을 봐요.")
         2 -> PillarRole("월주", "부모·사회", "태어난 달의 기둥 · 줄기. 부모·형제, 사회생활, 청년기(20~40세)를 봐요.")
@@ -81,7 +82,7 @@ object Explain {
     }
 
     // ── 십신 쉬운 이름 ───────────────────────────────────────
-    fun tenGodShort(g: TenGod): String = when (g) {
+    fun tenGodShort(g: TenGod): String = if (I18n.isEn) ExplainEn.tenGodShort(g) else when (g) {
         TenGod.BIGYEON -> "친구·동료"
         TenGod.GEOPJAE -> "경쟁·승부"
         TenGod.SIKSIN -> "재능·여유"
@@ -94,7 +95,7 @@ object Explain {
         TenGod.JEONGIN -> "배움·도움"
     }
 
-    fun tenGodExplain(g: TenGod): String = when (g) {
+    fun tenGodExplain(g: TenGod): String = if (I18n.isEn) ExplainEn.tenGodExplain(g) else when (g) {
         TenGod.BIGYEON -> "나와 똑같은 기운이에요. 자립심, 친구·형제, 함께하는 힘을 뜻해요."
         TenGod.GEOPJAE -> "나와 닮았지만 경쟁하는 기운이에요. 승부욕과 추진력, 그리고 지출·경쟁을 뜻해요."
         TenGod.SIKSIN -> "내가 만들어 내는 기운이에요. 재능, 먹을 복, 마음의 여유를 뜻해요."
@@ -116,7 +117,7 @@ object Explain {
         val health: String,
     )
 
-    fun persona(s: Stem): Persona = when (s) {
+    fun persona(s: Stem): Persona = if (I18n.isEn) ExplainEn.persona(s) else when (s) {
         Stem.GAP -> Persona(
             listOf("리더십", "정직함", "추진력"),
             "한 사람을 오래 지키는 듬직한 연애를 해요. 자존심 때문에 먼저 숙이기 어려우니 마음 표현을 아끼지 마세요.",
@@ -190,7 +191,7 @@ object Explain {
     }
 
     // ── 대운(10년) 쉬운 풀이 ─────────────────────────────────
-    fun daeunMeaning(g: TenGod): String = when (g) {
+    fun daeunMeaning(g: TenGod): String = if (I18n.isEn) ExplainEn.daeunMeaning(g) else when (g) {
         TenGod.BIGYEON -> "스스로 서는 10년이에요. 독립·창업이나 동료와 함께하는 일에 힘이 실려요."
         TenGod.GEOPJAE -> "경쟁 속에서 크는 10년이에요. 도전은 좋지만 돈 관리와 동업은 신중하게 하세요."
         TenGod.SIKSIN -> "재능이 꽃피는 10년이에요. 좋아하는 일을 즐기며 여유와 먹을 복이 따라요."
@@ -212,6 +213,7 @@ object Explain {
      */
     fun charDetail(chart: SajuChart, col: Int, isStem: Boolean): CharDetail? {
         val pillar = when (col) { 0 -> chart.hour; 1 -> chart.day; 2 -> chart.month; else -> chart.year } ?: return null
+        if (I18n.isEn) return ExplainEn.charDetail(chart, col, isStem, pillar)
         val role = pillarRole(col)
         val dm = chart.dayMaster
         return if (isStem) {
@@ -247,10 +249,12 @@ object Explain {
 
     // ── 한 줄 요약 ─────────────────────────────────────────
     fun strengthFriendly(chart: SajuChart): String =
-        if (chart.isStrong) "스스로 힘이 센 타입 (신강)" else "주변과 함께 크는 타입 (신약)"
+        if (I18n.isEn) ExplainEn.strengthFriendly(chart) else if (chart.isStrong) "스스로 힘이 센 타입 (신강)" else "주변과 함께 크는 타입 (신약)"
 
     // ── 용어 사전 ──────────────────────────────────────────
-    val glossary: List<Pair<String, String>> = listOf(
+    val glossary: List<Pair<String, String>> get() = if (I18n.isEn) ExplainEn.glossary else glossaryKo
+
+    private val glossaryKo: List<Pair<String, String>> = listOf(
         "사주팔자" to "태어난 해·달·날·시간을 네 개의 기둥(사주)으로 세우고, 기둥마다 두 글자씩 모두 여덟 글자(팔자)로 나타낸 것이에요.",
         "천간 (위 글자)" to "기둥의 위쪽 글자예요. 갑·을·병·정·무·기·경·신·임·계 10가지로, 하늘의 기운과 겉으로 드러나는 모습을 뜻해요.",
         "지지 (아래 글자)" to "기둥의 아래쪽 글자예요. 자·축·인·묘… 12가지로, 띠 동물과 계절·시간, 땅의 기운을 뜻해요.",

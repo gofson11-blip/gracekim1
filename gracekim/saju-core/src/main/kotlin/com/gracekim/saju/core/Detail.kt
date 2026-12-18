@@ -11,7 +11,7 @@ object Detail {
     // ── 성격 상세 · 대인관계 ─────────────────────────────────
     data class DeepPersona(val paragraphs: List<String>, val relationship: String)
 
-    fun deepPersona(s: Stem): DeepPersona = when (s) {
+    fun deepPersona(s: Stem): DeepPersona = if (I18n.isEn) DetailEn.deepPersona(s) else when (s) {
         Stem.GAP -> DeepPersona(
             listOf(
                 "갑목은 열 개의 하늘 글자 중 첫 번째로, 시작과 우두머리를 뜻해요. 위로 곧게 자라는 나무처럼 목표가 생기면 앞만 보고 나아가고, 남에게 기대기보다 스스로 길을 만드는 것을 좋아해요.",
@@ -90,6 +90,7 @@ object Detail {
     fun lucky(chart: SajuChart): Lucky {
         val me = chart.dayMaster.element
         val e = if (chart.isStrong) me.generates else me.generatedBy
+        if (I18n.isEn) return DetailEn.lucky(chart, e)
         val reason = if (chart.isStrong)
             "스스로 힘이 센 사주라, 그 힘을 밖으로 펼쳐 주는 ${e.korean}(${e.hanja}) 기운이 도움이 돼요."
         else
@@ -106,12 +107,12 @@ object Detail {
     // ── 다섯 가지 능력 (십신 그룹) ─────────────────────────
     enum class TenGroup(
         val emoji: String,
-        val title: String,
-        val ability: String,
-        val meaning: String,
-        val many: String,
-        val some: String,
-        val none: String,
+        private val titleKo: String,
+        private val abilityKo: String,
+        private val meaningKo: String,
+        private val manyKo: String,
+        private val someKo: String,
+        private val noneKo: String,
     ) {
         PEER(
             "🤝", "비겁 (나와 같은 기운)", "자립심 · 추진력",
@@ -149,13 +150,22 @@ object Detail {
             "남의 도움보다 스스로 부딪혀 배우는 타입이에요. 꾸준한 공부 습관과 믿을 만한 멘토를 두면 큰 힘이 돼요.",
         );
 
+        private fun en(i: Int): String = DetailEn.group(this)[i]
+
+        val title: String get() = if (I18n.isEn) en(0) else titleKo
+        val ability: String get() = if (I18n.isEn) en(1) else abilityKo
+        val meaning: String get() = if (I18n.isEn) en(2) else meaningKo
+        val many: String get() = if (I18n.isEn) en(3) else manyKo
+        val some: String get() = if (I18n.isEn) en(4) else someKo
+        val none: String get() = if (I18n.isEn) en(5) else noneKo
+
         fun describe(count: Int): String = when {
             count == 0 -> none
             count >= 3 -> many
             else -> some
         }
 
-        fun status(count: Int): String = when {
+        fun status(count: Int): String = if (I18n.isEn) DetailEn.status(count) else when {
             count == 0 -> "없음"
             count >= 3 -> "강함"
             else -> "보통"
@@ -185,7 +195,7 @@ object Detail {
     }
 
     // ── 배우자 자리(일지) · 사회생활 자리(월지) ──────────────
-    fun spousePalace(g: TenGod): String = when (g) {
+    fun spousePalace(g: TenGod): String = if (I18n.isEn) DetailEn.spousePalace(g) else when (g) {
         TenGod.BIGYEON -> "배우자와 친구처럼 대등한 관계를 원해요. 서로 존중하면 든든한 동반자가 되지만, 둘 다 고집을 세우면 부딪힐 수 있어요."
         TenGod.GEOPJAE -> "배우자 자리에 경쟁의 기운이 있어 밀고 당기는 관계가 되기 쉬워요. 돈 문제는 투명하게, 서로의 영역을 존중하면 좋아요."
         TenGod.SIKSIN -> "가정에서 여유와 웃음을 중시해요. 배우자에게 다정하고 잘 챙겨 주며, 함께 맛있는 것 먹고 즐기는 평화로운 가정을 꾸려요."
@@ -198,7 +208,7 @@ object Detail {
         TenGod.JEONGIN -> "배우자에게 보살핌과 도움을 받는 자리예요. 따뜻하고 포근한 가정을 꾸리며, 집안 어른의 도움도 있어요."
     }
 
-    fun socialPalace(g: TenGod): String = when (g) {
+    fun socialPalace(g: TenGod): String = if (I18n.isEn) DetailEn.socialPalace(g) else when (g) {
         TenGod.BIGYEON -> "동료와 함께하는 일, 독립적인 일에 강해요. 자기 사업이나 팀 리더 역할이 잘 맞아요."
         TenGod.GEOPJAE -> "경쟁이 있는 환경에서 오히려 힘을 내요. 영업, 스포츠, 승부가 있는 일에 강하지만 동업은 신중하게 하세요."
         TenGod.SIKSIN -> "전문 기술과 재능으로 인정받는 타입이에요. 요리, 교육, 연구, 창작처럼 꾸준히 실력을 쌓는 일이 잘 맞아요."
@@ -214,7 +224,7 @@ object Detail {
     // ── 올해 분야별 운세 ───────────────────────────────────
     data class AreaFortune(val money: String, val work: String, val love: String, val health: String)
 
-    fun yearAreas(g: TenGod): AreaFortune = when (g) {
+    fun yearAreas(g: TenGod): AreaFortune = if (I18n.isEn) DetailEn.yearAreas(g) else when (g) {
         TenGod.BIGYEON -> AreaFortune(
             "수입은 무난하지만 나눠 쓰는 돈이 늘어요. 돈거래·보증은 피하는 게 좋아요.",
             "독립·창업이나 새 팀을 꾸리기 좋아요. 동료와 협력하면 성과가 커져요.",
@@ -287,7 +297,7 @@ object Detail {
         val relation: String?,
     )
 
-    fun monthText(g: TenGod): String = when (g) {
+    fun monthText(g: TenGod): String = if (I18n.isEn) DetailEn.monthText(g) else when (g) {
         TenGod.BIGYEON -> "내 뜻대로 밀고 나가는 달. 협력하면 힘이 두 배가 돼요."
         TenGod.GEOPJAE -> "경쟁과 지출을 조심하는 달. 지갑을 단단히 닫으세요."
         TenGod.SIKSIN -> "여유롭고 즐거운 달. 취미·창작·맛있는 음식에 행운이 있어요."
@@ -300,7 +310,7 @@ object Detail {
         TenGod.JEONGIN -> "도움을 받는 달. 문서·계약·시험에 좋아요."
     }
 
-    private fun relationTag(mine: Branch, other: Branch): String? = when {
+    private fun relationTag(mine: Branch, other: Branch): String? = if (I18n.isEn) DetailEn.relationTag(mine, other) else when {
         Relations.isSixCombination(mine, other) -> "합 · 손발이 잘 맞아요"
         Relations.isTripleCombination(mine, other) -> "삼합 · 협력하면 술술"
         Relations.isClash(mine, other) -> "충 · 변화·이동 주의"
@@ -329,7 +339,7 @@ object Detail {
     // ── 대운 분야별 ───────────────────────────────────────
     data class DaeunAreas(val work: String, val money: String, val love: String)
 
-    fun daeunAreas(g: TenGod): DaeunAreas = when (g) {
+    fun daeunAreas(g: TenGod): DaeunAreas = if (I18n.isEn) DetailEn.daeunAreas(g) else when (g) {
         TenGod.BIGYEON -> DaeunAreas("독립·창업이나 리더 역할이 늘어요.", "버는 만큼 나누는 일도 많아요. 공동 투자는 신중히.", "친구 같은 동반자와 함께 성장해요.")
         TenGod.GEOPJAE -> DaeunAreas("경쟁 속에서 실력이 단련돼요.", "지출 관리가 가장 중요해요.", "관계에서 주도권 다툼을 조심하세요.")
         TenGod.SIKSIN -> DaeunAreas("전문 기술과 재능으로 인정받아요.", "재능이 안정적인 수입으로 이어져요.", "가정이 화목하고 자녀 운이 좋아요.")
@@ -343,7 +353,7 @@ object Detail {
     }
 
     // ── 오늘 하면 좋은 일 / 피할 일 ─────────────────────────
-    fun dailyTodo(g: TenGod): Pair<String, String> = when (g) {
+    fun dailyTodo(g: TenGod): Pair<String, String> = if (I18n.isEn) DetailEn.dailyTodo(g) else when (g) {
         TenGod.BIGYEON -> "혼자 집중하는 일, 친구와의 약속" to "돈 빌려주기, 고집 부리기"
         TenGod.GEOPJAE -> "운동으로 에너지 풀기, 지출 기록하기" to "충동구매, 내기·투자 결정"
         TenGod.SIKSIN -> "맛있는 식사, 취미 활동, 창작" to "과식, 해야 할 일 미루기"

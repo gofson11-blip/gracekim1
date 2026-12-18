@@ -16,6 +16,7 @@ data class CompatibilityResult(
 object Compatibility {
 
     fun analyze(a: SajuChart, b: SajuChart): CompatibilityResult {
+        if (I18n.isEn) return CompatibilityEn.analyze(a, b)
         val points = mutableListOf<CompatibilityPoint>()
         val nameA = a.input.name.ifBlank { "나" }
         val nameB = b.input.name.ifBlank { "상대방" }
@@ -143,7 +144,7 @@ object CompatibilityDetail {
         val dateIdea: String,
     )
 
-    fun partnerRole(g: TenGod): String = when (g) {
+    fun partnerRole(g: TenGod): String = if (I18n.isEn) CompatibilityEn.partnerRole(g) else when (g) {
         TenGod.BIGYEON -> "친구 같은 존재예요. 같은 눈높이에서 이야기가 잘 통해요."
         TenGod.GEOPJAE -> "자극을 주는 라이벌 같은 존재예요. 함께하면 승부욕과 활력이 생겨요."
         TenGod.SIKSIN -> "아끼고 챙겨 주고 싶은 존재예요. 함께 있으면 마음에 여유가 생겨요."
@@ -157,6 +158,7 @@ object CompatibilityDetail {
     }
 
     fun analyze(a: SajuChart, b: SajuChart): Result {
+        if (I18n.isEn) return CompatibilityEn.detail(a, b)
         val sa = a.dayMaster
         val sb = b.dayMaster
 

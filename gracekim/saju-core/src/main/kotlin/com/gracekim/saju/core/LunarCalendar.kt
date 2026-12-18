@@ -4,7 +4,7 @@ import java.time.LocalDate
 import kotlin.math.floor
 
 data class LunarDate(val year: Int, val month: Int, val day: Int, val isLeapMonth: Boolean) {
-    override fun toString(): String =
+    override fun toString(): String = if (I18n.isEn) "Lunar ${if (isLeapMonth) "leap " else ""}$month/$day/$year" else
         "${year}년 ${if (isLeapMonth) "윤" else ""}${month}월 ${day}일"
 }
 
@@ -73,18 +73,18 @@ object LunarCalendar {
             val m = span(sy).firstOrNull { day >= it.startEpochDay && day < it.startEpochDay + it.length }
             if (m != null) return LunarDate(m.year, m.month, (day - m.startEpochDay).toInt() + 1, m.isLeap)
         }
-        error("음력 변환 실패: $date")
+        error(t("음력 변환 실패: $date", "Lunar conversion failed: $date"))
     }
 
     /** 음력 → 양력. 존재하지 않는 날짜(예: 없는 윤달, 30일이 없는 달)는 IllegalArgumentException. */
     fun lunarToSolar(year: Int, month: Int, day: Int, isLeapMonth: Boolean): LocalDate {
-        require(month in 1..12) { "월은 1~12 사이여야 합니다." }
+        require(month in 1..12) { t("월은 1~12 사이여야 합니다.", "Month must be between 1 and 12.") }
         val sy = if (month >= 11) year + 1 else year
         val m = span(sy).firstOrNull { it.year == year && it.month == month && it.isLeap == isLeapMonth }
             ?: throw IllegalArgumentException(
-                if (isLeapMonth) "${year}년에는 윤${month}월이 없습니다." else "음력 날짜를 찾을 수 없습니다."
+                if (isLeapMonth) t("${year}년에는 윤${month}월이 없습니다.", "$year has no leap month $month.") else t("음력 날짜를 찾을 수 없습니다.", "Lunar date not found.")
             )
-        require(day in 1..m.length) { "음력 ${year}년 ${if (isLeapMonth) "윤" else ""}${month}월은 ${m.length}일까지 있습니다." }
+        require(day in 1..m.length) { t("음력 ${year}년 ${if (isLeapMonth) "윤" else ""}${month}월은 ${m.length}일까지 있습니다.", "Lunar month $month of $year has only ${m.length} days.") }
         return LocalDate.ofEpochDay(m.startEpochDay + day - 1)
     }
 

@@ -8,7 +8,11 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-enum class Gender(val korean: String) { MALE("남"), FEMALE("여") }
+enum class Gender(val korean: String) {
+    MALE("남"), FEMALE("여");
+
+    val label: String get() = t(korean, if (this == MALE) "Male" else "Female")
+}
 
 enum class CalendarType { SOLAR, LUNAR }
 
@@ -100,7 +104,7 @@ object SajuCalculator {
             CalendarType.SOLAR -> LocalDate.of(input.year, input.month, input.day)
             CalendarType.LUNAR -> LunarCalendar.lunarToSolar(input.year, input.month, input.day, input.isLeapMonth)
         }
-        require(solarDate.year in 1900..2100) { "1900년 ~ 2100년 사이의 날짜만 지원합니다." }
+        require(solarDate.year in 1900..2100) { t("1900년 ~ 2100년 사이의 날짜만 지원합니다.", "Only dates between 1900 and 2100 are supported.") }
         val lunarDate = LunarCalendar.solarToLunar(solarDate)
 
         val clockTime = input.time ?: LocalTime.NOON

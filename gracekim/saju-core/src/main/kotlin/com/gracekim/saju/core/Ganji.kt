@@ -1,7 +1,10 @@
 package com.gracekim.saju.core
 
-enum class Element(val korean: String, val hanja: String) {
-    WOOD("목", "木"), FIRE("화", "火"), EARTH("토", "土"), METAL("금", "金"), WATER("수", "水");
+enum class Element(val korean: String, val hanja: String, val english: String) {
+    WOOD("목", "木", "Wood"), FIRE("화", "火", "Fire"), EARTH("토", "土", "Earth"), METAL("금", "金", "Metal"), WATER("수", "水", "Water");
+
+    /** 화면 표시용 이름 (언어에 따라) */
+    val label: String get() = t(korean, english)
 
     /** 내가 생(生)하는 오행 */
     val generates: Element get() = entries[(ordinal + 1) % 5]
@@ -24,6 +27,16 @@ enum class Stem(val korean: String, val hanja: String, val element: Element, val
     SIN("신", "辛", Element.METAL, false),
     IM("임", "壬", Element.WATER, true),
     GYE("계", "癸", Element.WATER, false);
+
+    /** 영어 로마자 표기 */
+    val roman: String get() = ROMAN[ordinal]
+
+    /** 화면 표시용 이름. 영어: "Yang Wood" 처럼 음양+오행 */
+    val label: String get() = t(korean, "${if (isYang) "Yang" else "Yin"} ${element.english}")
+
+    private companion object {
+        val ROMAN = listOf("Gap", "Eul", "Byeong", "Jeong", "Mu", "Gi", "Gyeong", "Sin", "Im", "Gye")
+    }
 }
 
 enum class Branch(
@@ -48,6 +61,23 @@ enum class Branch(
     YU("유", "酉", Element.METAL, false, "닭", Stem.SIN, "17:00~19:00"),
     SUL("술", "戌", Element.EARTH, true, "개", Stem.MU, "19:00~21:00"),
     HAE("해", "亥", Element.WATER, false, "돼지", Stem.IM, "21:00~23:00");
+
+    /** 영어 로마자 표기 */
+    val roman: String get() = ROMAN[ordinal]
+
+    /** 띠 동물 영어 이름 */
+    val animalEn: String get() = ANIMAL_EN[ordinal]
+
+    /** 화면 표시용 띠 이름 */
+    val animalLabel: String get() = t(animal, animalEn)
+
+    /** 화면 표시용 지지 이름. 영어: 동물 이름 */
+    val label: String get() = t(korean, animalEn)
+
+    private companion object {
+        val ROMAN = listOf("Ja", "Chuk", "In", "Myo", "Jin", "Sa", "O", "Mi", "Sin", "Yu", "Sul", "Hae")
+        val ANIMAL_EN = listOf("Rat", "Ox", "Tiger", "Rabbit", "Dragon", "Snake", "Horse", "Goat", "Monkey", "Rooster", "Dog", "Pig")
+    }
 }
 
 /** 60갑자 중 하나. index 0 = 갑자 */
@@ -62,9 +92,12 @@ data class Pillar(val index: Int) {
     val korean: String get() = stem.korean + branch.korean
     val hanja: String get() = stem.hanja + branch.hanja
 
+    /** 화면 표시용 이름. 영어: "Yang Wood Rat" */
+    val label: String get() = t(korean, "${stem.label} ${branch.animalEn}")
+
     fun plus(n: Int): Pillar = Pillar(Math.floorMod(index + n, 60))
 
-    override fun toString(): String = "$korean($hanja)"
+    override fun toString(): String = "$label($hanja)"
 
     companion object {
         fun of(stem: Stem, branch: Branch): Pillar {
@@ -88,7 +121,18 @@ enum class TenGod(val korean: String, val hanja: String) {
     PYEONIN("편인", "偏印"),
     JEONGIN("정인", "正印");
 
+    /** 영어 이름 (명리 영문 통용 표현) */
+    val english: String get() = ENGLISH[ordinal]
+
+    /** 화면 표시용 이름 */
+    val label: String get() = t(korean, english)
+
     companion object {
+        private val ENGLISH = listOf(
+            "Friend", "Rival", "Talent", "Rebel", "Windfall Wealth",
+            "Steady Wealth", "Challenger", "Authority", "Intuition", "Support",
+        )
+
         /** 일간 [dayStem] 기준으로 [other] 천간의 십신 */
         fun of(dayStem: Stem, other: Stem): TenGod {
             val rel = Math.floorMod(other.element.ordinal - dayStem.element.ordinal, 5)

@@ -33,7 +33,14 @@ object Zodiac {
         return s.coerceIn(45, 98)
     }
 
-    private fun relationText(target: Pillar, animal: Branch, period: String): String = when {
+    private fun relationText(target: Pillar, animal: Branch, period: String): String = if (I18n.isEn) when {
+        Relations.isSixCombination(target.branch, animal) -> "$period forms a harmony with you: you may meet a helper or hear good news."
+        Relations.isTripleCombination(target.branch, animal) -> "$period works hand in hand with you, so shared plans go smoothly."
+        target.branch == animal -> "$period carries your own sign's energy—confidence rises, but watch the stubbornness."
+        Relations.isClash(target.branch, animal) -> "$period clashes with you, bringing change and movement. Don't rush and stay safe."
+        Relations.isWonjin(target.branch, animal) -> "$period is out of step with you, so small misunderstandings come easily. Choose your words carefully."
+        else -> "$period flows steadily without big clashes."
+    } else when {
         Relations.isSixCombination(target.branch, animal) -> "${period} 기운과 합이 들어 귀인을 만나거나 좋은 소식이 들려와요."
         Relations.isTripleCombination(target.branch, animal) -> "${period} 기운과 손발이 잘 맞아 함께하는 일이 술술 풀려요."
         target.branch == animal -> "${period} 나와 같은 띠의 기운이라 자신감이 생기지만 고집은 조심하세요."
@@ -45,6 +52,13 @@ object Zodiac {
     private fun elementText(target: Pillar, animal: Branch): String {
         val te = target.stem.element
         val ae = animal.element
+        if (I18n.isEn) return when {
+            te.generates == ae -> "Help and support from others follow."
+            te == ae -> "Spending time with like-minded people is fun."
+            ae.controls == te -> "Money or results come in proportion to your effort."
+            te.controls == ae -> "Something burdensome may come up—don't overdo it."
+            else -> "Share what you have and better energy comes back."
+        }
         return when {
             te.generates == ae -> "주변의 도움과 응원이 따라요."
             te == ae -> "비슷한 사람들과 어울리면 즐거워요."
@@ -54,7 +68,12 @@ object Zodiac {
         }
     }
 
-    private fun tip(score: Int): String = when {
+    private fun tip(score: Int): String = if (I18n.isEn) when {
+        score >= 88 -> "🍀 Top luck! Start what you've been putting off."
+        score >= 75 -> "😊 A feel-good day—reach out first."
+        score >= 62 -> "🙂 A steady flow—keep at it."
+        else -> "🌧️ Take care—postpone big decisions a day."
+    } else when {
         score >= 88 -> "🍀 행운 지수 최고! 미뤄 둔 일을 시작해 보세요."
         score >= 75 -> "😊 기분 좋은 하루, 먼저 연락해 보세요."
         score >= 62 -> "🙂 무난한 흐름, 하던 일을 꾸준히."
@@ -65,7 +84,7 @@ object Zodiac {
         val day = SajuCalculator.dayPillarOf(date)
         return Branch.entries.map { b ->
             val s = score(day, b)
-            Fortune(b, s, relationText(day, b, "오늘은") + " " + elementText(day, b), tip(s))
+            Fortune(b, s, relationText(day, b, t("오늘은", "Today")) + " " + elementText(day, b), tip(s))
         }
     }
 
@@ -73,7 +92,7 @@ object Zodiac {
         val y = SajuCalculator.yearPillarOf(year)
         return Branch.entries.map { b ->
             val s = score(y, b)
-            Fortune(b, s, relationText(y, b, "${year}년은") + " " + elementText(y, b), tip(s))
+            Fortune(b, s, relationText(y, b, t("${year}년은", "$year")) + " " + elementText(y, b), tip(s))
         }
     }
 }
