@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:'Noto Sans KR','Noto Color Emoji',sans-serif;color:#fff;background:#2a1745}
+.layer{position:absolute;inset:0;opacity:0}
+.shot{position:absolute;inset:0;background-size:cover;background-position:center top;transform-origin:50% 0%}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse 900px 900px at 50% 38%,#7b4ba6 0%,rgba(123,75,166,0) 70%),linear-gradient(170deg,#55307f 0%,#3b2161 55%,#22123a 100%)}
+.big{font-weight:900;font-size:130px;line-height:1.18;letter-spacing:-4px}.gold{color:#f3cf86}
+.logo{width:300px;height:300px;border-radius:50%;box-shadow:0 0 0 6px rgba(243,207,134,.4),0 30px 80px rgba(0,0,0,.45);margin-bottom:60px}
+.search{display:inline-block;margin-top:50px;padding:30px 64px;border-radius:999px;background:#fff;color:#2c1f3d;font-weight:900;font-size:76px}
+#sub{position:absolute;left:60px;right:60px;top:1330px;text-align:center;z-index:50}
+#sub span{display:inline-block;padding:18px 34px;border-radius:24px;background:rgba(20,10,35,.82);font-weight:900;font-size:58px;line-height:1.35;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#sub b{color:#f3cf86}
+.disc{position:absolute;top:1560px;left:0;right:0;text-align:center;font-size:30px;color:rgba(255,255,255,.55);z-index:51}
+</style></head><body>
+<div class="layer" id="L0"><div class="card"><div style="font-size:170px">🔮</div>
+ <div class="big" style="margin-top:30px">내 사주,</div><div class="big"><span class="gold">30초</span>면 끝</div></div></div>
+<div class="layer" id="L1"><div class="shot" style="background-image:url(s11.webp)"></div></div>
+<div class="layer" id="L2"><div class="shot" style="background-image:url(s7.webp)"></div></div>
+<div class="layer" id="L3"><div class="shot" style="background-image:url(s10.webp)"></div></div>
+<div class="layer" id="L4"><div class="shot" style="background-image:url(s8.webp)"></div></div>
+<div class="layer" id="L5"><div class="shot" style="background-image:url(s9.webp)"></div></div>
+<div class="layer" id="L6"><div class="shot" style="background-image:url(s6.webp)"></div></div>
+<div class="layer" id="L7"><div class="card"><img class="logo" src="logo.png">
+ <div class="big" style="font-size:110px">구글 플레이에서</div><div class="search">🔍 사주사랑</div></div></div>
+<div id="sub"></div><div class="disc">※ 재미로 보는 운세입니다</div>
+<script>
+const T=[[-1,4.0],[4.0,9.9],[9.9,12.2],[12.2,14.8],[14.8,17.0],[17.0,20.0],[20.0,25.1],[25.1,99]];
+const SUB=[[0,1.65,'<b>생년월일</b>만 넣으면,'],[1.65,3.9,'내 사주가 <b>한눈에</b> 풀려요!'],
+[4.2,6.24,'사주사랑 앱은 양력, 음력,'],[6.24,9.85,'윤달까지 <b>절기 기준</b>으로<br>정확하게 계산해요'],
+[9.95,11.95,'타고난 <b>사주팔자</b>와 오행,'],[11.95,14.7,'<b>10년 대운</b>의 흐름까지 볼 수 있고요'],
+[14.85,16.7,'매일 아침 <b>오늘의 운세</b>,'],[16.7,19.9,'그리고 우리 <b>궁합</b>은<br>몇 점인지도 알려줘요'],
+[20.1,22.3,'지금은 <b>2027년 정미년</b>'],[22.3,25.0,'<b>신년운세</b>도 미리 볼 수 있어요'],
+[25.3,99,'구글 플레이에서<br><b>\'사주사랑\'</b>을 검색해 보세요!']];
+const L=T.map((_,i)=>document.getElementById('L'+i));const sub=document.getElementById('sub');let last=null;
+window.setTime=t=>{T.forEach(([a,b],i)=>{let o=0;if(t>=a&&t<b+0.3){o=Math.min(1,(t-a)/0.3);if(t>b)o=1-(t-b)/0.3;}if(i==0&&t<0.3)o=1;
+ L[i].style.opacity=Math.max(0,Math.min(1,o)).toFixed(3);L[i].style.zIndex=i;
+ const sh=L[i].querySelector('.shot');if(sh){const p=Math.max(0,Math.min(1,(t-a)/(b-a)));sh.style.transform=`scale(${(1+0.07*p).toFixed(4)})`;}});
+ const s=SUB.find(([a,b])=>t>=a&&t<b);const h=s?s[2]:'';if(h!==last){sub.innerHTML=h?`<span>${h}</span>`:'';last=h;}};
+window.setCover=()=>setTime(1);
+</script></body></html>
