@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:'Noto Sans KR','Noto Color Emoji',sans-serif;color:#fff;background:linear-gradient(170deg,#55307f,#2a1745)}
+.layer{position:absolute;inset:0;opacity:0}
+.shot{position:absolute;inset:0;background-size:cover;background-position:center top}
+.chip{position:absolute;top:28px;left:50%;transform:translateX(-50%);padding:10px 30px;border-radius:999px;background:rgba(0,0,0,.45);font-weight:700;font-size:34px;color:#f3cf86;letter-spacing:2px}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse 900px 900px at 50% 38%,#7b4ba6 0%,rgba(123,75,166,0) 70%),linear-gradient(170deg,#55307f 0%,#3b2161 55%,#22123a 100%)}
+.big{font-weight:900;font-size:130px;line-height:1.18;letter-spacing:-4px}.gold{color:#f3cf86}
+.sm{font-weight:700;font-size:56px;line-height:1.45;color:#eadff7;margin-top:40px}
+.logo{width:300px;height:300px;border-radius:50%;box-shadow:0 0 0 6px rgba(243,207,134,.4),0 30px 80px rgba(0,0,0,.45);margin-bottom:60px}
+.search{display:inline-block;margin-top:50px;padding:30px 64px;border-radius:999px;background:#fff;color:#2c1f3d;font-weight:900;font-size:76px}
+.disc{position:absolute;bottom:430px;left:0;right:0;text-align:center;font-size:32px;color:rgba(255,255,255,.55)}
+</style></head><body>
+<div class="layer" id="L0"><div class="card">
+ <div style="font-size:170px">📱</div>
+ <div class="big" style="margin-top:30px">사주 앱,</div><div class="big"><span class="gold">이렇게</span> 써요</div>
+ <div class="sm">생년월일만 넣으면 끝 🔮</div></div></div>
+<div class="layer" id="L1"><div class="shot" style="background-image:url(s11.webp)"></div><div class="chip">STEP 1 · 생년월일 입력</div></div>
+<div class="layer" id="L2"><div class="shot" style="background-image:url(s7.webp)"></div><div class="chip">STEP 2 · 나의 사주팔자</div></div>
+<div class="layer" id="L3"><div class="shot" style="background-image:url(s10.webp)"></div><div class="chip">STEP 3 · 오행과 대운</div></div>
+<div class="layer" id="L4"><div class="shot" style="background-image:url(s8.webp)"></div><div class="chip">매일 · 오늘의 운세</div></div>
+<div class="layer" id="L5"><div class="shot" style="background-image:url(s9.webp)"></div><div class="chip">함께 · 궁합 보기</div></div>
+<div class="layer" id="L6"><div class="shot" style="background-image:url(s6.webp)"></div><div class="chip">NEW · 2027 신년운세</div></div>
+<div class="layer" id="L7"><div class="card">
+ <img class="logo" src="logo.png">
+ <div class="big" style="font-size:110px">지금 <span class="gold">바로</span></div><div class="big" style="font-size:110px">내 사주 보기</div>
+ <div class="search">🔍 사주사랑</div>
+ <div class="sm" style="font-size:48px">구글 플레이 검색 · 프로필 링크에서 설치</div>
+ <div class="disc">※ 재미로 보는 운세입니다</div></div></div>
+<script>
+const T=[[-1,2.6],[2.6,5.8],[5.8,9.0],[9.0,12.2],[12.2,15.4],[15.4,18.6],[18.6,21.8],[21.8,99]];
+const L=T.map((_,i)=>document.getElementById('L'+i));
+window.setTime=t=>{T.forEach(([a,b],i)=>{let o=0;if(t>=a&&t<b+0.35){o=Math.min(1,(t-a)/0.35);if(t>b)o=1-(t-b)/0.35;}
+ if(i==0&&t<0.35)o=1;
+ L[i].style.opacity=Math.max(0,Math.min(1,o)).toFixed(3);
+ const sh=L[i].querySelector('.shot');if(sh){const p=Math.max(0,Math.min(1,(t-a)/(b-a)));sh.style.transform=`scale(${(1.0+0.07*p).toFixed(4)})`;sh.style.transformOrigin='50% 0%';}
+ L[i].style.zIndex=i;});};
+window.setCover=()=>{setTime(1)};
+</script></body></html>
