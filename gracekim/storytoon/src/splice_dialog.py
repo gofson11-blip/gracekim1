@@ -25,8 +25,42 @@ def find_gen(text):
             return gid
     return None
 
+_pcm = {}
+def pcm(src):
+    # 8 kHz mono samples, for finding quiet cut points
+    if src not in _pcm:
+        import numpy as np
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-f', 's16le', '-ac', '1', '-ar', '8000', '-'],
+                             capture_output=True, check=True).stdout
+        _pcm[src] = np.frombuffer(raw, dtype=np.int16).astype('float32')
+    return _pcm[src]
+
+def quiet_point(src, lo, hi, prefer):
+    # time in [lo, hi] with the lowest 20 ms energy; ties go to the one nearest `prefer`
+    import numpy as np
+    x = pcm(src); sr = 8000; w = 160
+    lo, hi = max(0.0, lo), min(len(x) / sr, hi)
+    if hi - lo < 0.03: return prefer
+    best, bt = None, prefer
+    for t in np.arange(lo, hi - 0.02, 0.005):
+        i = int(t * sr); e = float((x[i:i + w] ** 2).mean()) + abs(t - prefer) * 50.0
+        if best is None or e < best: best, bt = e, t + 0.01
+    return bt
+
+def level_at(src, t):
+    # peak level (dBFS) of the 20 ms window centred on t
+    import numpy as np
+    x = pcm(src); i = max(0, int((t - 0.01) * 8000))
+    return 20 * np.log10(np.abs(x[i:i + 160]).max() / 32768 + 1e-9)
+
 def cut(src, a, b, out):
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ss', f'{a:.3f}', '-to', f'{b:.3f}',
+    # short fades so a cut never starts or stops on a click
+    # trim inside the filter and reset timestamps to 0 first: afade times are stream
+    # timestamps, so fading after an output-side -ss silenced every cut not starting at 0
+    d = b - a
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src,
+                    '-af', f'atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,'
+                           f'afade=t=in:d=0.015,afade=t=out:st={max(0, d - 0.03):.3f}:d=0.03',
                     '-ar', '44100', '-ac', '1', out], check=True)
 
 def vol(f):
@@ -97,7 +131,18 @@ for si, text in enumerate(secs, 1):
         if k: parts.append(sil); t += GAP
         out = f'{epdir}/dialog/s{si}_{k}.wav'
         if kind == 'n':
-            a = max(0, v[0][1] - 0.05); b = min(total_orig, v[-1][2] + 0.12)
+            # cut at the quietest point between this span and its neighbours, so no
+            # tail of the narrator's own reading of a quote leaks in ("first word pops")
+            i0 = next(i for i, w in enumerate(nw) if w is v[0]); i1 = i0 + len(v) - 1
+            prev_end = nw[i0 - 1][2] if i0 > 0 else 0.0
+            next_start = nw[i1 + 1][1] if i1 + 1 < len(nw) else total_orig
+            a = quiet_point(orig, max(prev_end, v[0][1] - 0.35), v[0][1] + 0.02, v[0][1] - 0.04)
+            if k and level_at(orig, a) > -35:
+                # word timings can run early after a quote: the narrator's own last syllable
+                # of the quote is still sounding here, so look a little later for the real gap
+                a = quiet_point(orig, a, v[0][1] + 0.25, v[0][1] + 0.1)
+            b = quiet_point(orig, v[-1][2] - 0.02, min(next_start, v[-1][2] + 0.4), v[-1][2] + 0.1)
+            b = min(total_orig, b)
             cut(orig, a, b, out)
             for w in v: newwords.append([w[0], round(t + w[1] - a, 3), round(t + w[2] - a, 3)])
             t += b - a
@@ -106,7 +151,8 @@ for si, text in enumerate(secs, 1):
             assert gid, ('missing dialog', v)
             mp = f'{epdir}/dialog/{gid}.mp3'; dl(gid, mp)
             ww = wlist(gid)
-            a = max(0, ww[0][1] - 0.05); b = ww[-1][2] + 0.12
+            a = quiet_point(mp, 0.0, ww[0][1] + 0.02, ww[0][1] - 0.05)
+            b = min(dur(mp), quiet_point(mp, ww[-1][2] - 0.02, ww[-1][2] + 0.4, ww[-1][2] + 0.12))
             cut(mp, a, b, out)
             match_level(out, nar_level)
             n = len(ww)
