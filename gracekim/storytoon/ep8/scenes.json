@@ -1,0 +1,11 @@
+{"gap": 3.2, "end_hold": 15.0,
+ "scenes": [
+  [1, null, "n_receipt"], [1, "안녕하세요,", "s_desk"],
+  [2, null, "n_snatch"], [2, "그래서", "n_payapp"],
+  [3, null, "n_payapp"], [3, "봉투를", "n_rage"], [3, "일주일", "n_receipt"],
+  [4, null, "s_receipts"], [4, "그다음은", "s_sheet"], [4, "고개를", "n_payapp"], [4, "장부는", "s_ledger"],
+  [5, null, "s_sheet"], [5, "쉽게", "s_calc"], [5, "주말,", "n_apology"],
+  [6, null, "n_contract"], [6, "그제야", "n_snatch"], [6, "저는", "s_phone"], [6, "어젯밤", "n_alert"],
+  [7, null, "s_call"], [7, "그날", "n_table"],
+  [8, null, "s_sunset"]
+ ]}

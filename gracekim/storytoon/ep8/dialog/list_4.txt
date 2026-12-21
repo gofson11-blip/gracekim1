@@ -1,0 +1,5 @@
+file '/home/user/gracekim1/gracekim/storytoon/ep8/dialog/s4_0.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep8/dialog/sil.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep8/dialog/s4_1.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep8/dialog/sil.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep8/dialog/s4_2.wav'
