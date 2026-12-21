@@ -29,7 +29,9 @@ const TIPS = [
   { no:7, date:"2026-12-15T12:00", title:"빨래 쉰내, 세탁기부터 봐주세요", dir:"tips/c07", count:5 },
   { no:8, date:"2026-12-17T12:00", title:"홈파티 전날 주방 정리, 이것만 해요", dir:"tips/c08", count:5 },
   { no:9, date:"2026-12-22T12:00", title:"욕실 물때, 샤워 후 1분이면 덜 생겨요", dir:"tips/c09", count:5 },
-  { no:10, date:"2026-12-24T12:00", title:"파티 끝나고 뒷정리, 이 순서로 해요", dir:"tips/c10", count:5 }
+  { no:10, date:"2026-12-24T12:00", title:"파티 끝나고 뒷정리, 이 순서로 해요", dir:"tips/c10", count:5 },
+  { no:11, date:"2026-12-29T12:00", title:"연말에 다들 그냥 넘기는 것 3가지", dir:"tips/c11", count:5 },
+  { no:12, date:"2026-12-31T12:00", title:"새해엔 집 덜 어지르는 하루 10분 습관", dir:"tips/c12", count:5 }
 ];
 
 const kst = d => new Date(d + ":00+09:00").getTime();
