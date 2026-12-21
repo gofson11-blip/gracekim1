@@ -12,26 +12,29 @@ body{font-family:'Noto Sans KR','Noto Color Emoji',sans-serif;color:#fff;backgro
 #sub{position:absolute;left:60px;right:60px;top:1330px;text-align:center;z-index:50}
 #sub span{display:inline-block;padding:18px 34px;border-radius:24px;background:rgba(20,10,35,.82);font-weight:900;font-size:58px;line-height:1.35;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #sub b{color:#f3cf86}
+.k{font-style:normal;-webkit-background-clip:text;background-clip:text;color:transparent;background-image:linear-gradient(90deg,#f3cf86 0%,#fff 0%)}
+#sub span{font-size:66px!important}
 .disc{position:absolute;top:1560px;left:0;right:0;text-align:center;font-size:30px;color:rgba(255,255,255,.55);z-index:51}
 </style></head><body>
 <div class="layer" id="L0"><div class="card"><div style="font-size:170px">🎵</div>
  <div class="big" style="margin-top:30px">사주<span class="gold">사랑</span></div><div class="big" style="font-size:90px;margin-top:20px">쉽게 보는 내 사주</div></div></div>
 <div class="layer" id="L1"><div class="shot" style="background-image:url(s11.webp)"></div></div>
 <div class="layer" id="L2"><div class="shot" style="background-image:url(s7.webp)"></div></div>
-<div class="layer" id="L3"><div class="shot" style="background-image:url(s10.webp)"></div></div>
-<div class="layer" id="L4"><div class="shot" style="background-image:url(s8.webp)"></div></div>
-<div class="layer" id="L5"><div class="shot" style="background-image:url(s9.webp)"></div></div>
+<div class="layer" id="L3"><div class="shot" style="background-image:url(s8.webp)"></div></div>
+<div class="layer" id="L4"><div class="shot" style="background-image:url(s9.webp)"></div></div>
+<div class="layer" id="L5"><div class="shot" style="background-image:url(s10.webp)"></div></div>
 <div class="layer" id="L6"><div class="shot" style="background-image:url(s6.webp)"></div></div>
 <div class="layer" id="L7"><div class="card"><img class="logo" src="logo.png">
- <div class="big" style="font-size:110px">구글 플레이에서</div><div class="search">🔍 사주사랑</div></div></div>
+ <div class="big" style="font-size:110px">구글 플레이에서</div><div class="big" style="font-size:80px;margin-top:10px">검색해 보세요</div><div class="search">🔍 사주사랑</div></div></div>
 <div id="sub"></div><div class="disc">※ 재미로 보는 운세입니다</div>
 <script>
-const T=[[-1,3.5],[3.5,7.0],[7.0,10.5],[10.5,14.0],[14.0,17.5],[17.5,21.0],[21.0,24.5],[24.5,99]];
-const SUB=[];
+const T=[[-1,5.0],[5.0,7.8],[7.8,9.7],[9.7,11.1],[11.1,12.6],[12.6,15.2],[15.2,19.6],[19.6,99]];
+const SUB=[[4.6,5.9,'사주사랑~'],[5.9,7.8,'생년월일 하나면 돼'],[7.8,9.7,'내 사주가 한눈에 보여'],[9.7,12.4,'오늘의 운세 궁합까지'],[12.4,14.8,'매일 아침 확인해'],[15.2,17.6,'사주사랑 사주사랑'],[17.6,19.7,'쉽게 보는 내 사주'],[19.7,23.9,'구글 플레이에서 만나요'],[23.9,28.8,'사주사랑 사주사랑 🎵']];
 const L=T.map((_,i)=>document.getElementById('L'+i));const sub=document.getElementById('sub');let last=null;
 window.setTime=t=>{T.forEach(([a,b],i)=>{let o=0;if(t>=a&&t<b+0.3){o=Math.min(1,(t-a)/0.3);if(t>b)o=1-(t-b)/0.3;}if(i==0&&t<0.3)o=1;
  L[i].style.opacity=Math.max(0,Math.min(1,o)).toFixed(3);L[i].style.zIndex=i;
  const sh=L[i].querySelector('.shot');if(sh){const p=Math.max(0,Math.min(1,(t-a)/(b-a)));sh.style.transform=`scale(${(1+0.07*p).toFixed(4)})`;}});
- const s=SUB.find(([a,b])=>t>=a&&t<b);const h=s?s[2]:'';if(h!==last){sub.innerHTML=h?`<span>${h}</span>`:'';last=h;}};
+ const s=SUB.find(([a,b])=>t>=a&&t<b);const h=s?s[2]:'';if(h!==last){sub.innerHTML=h?`<span><i class="k">${h}</i></span>`:'';last=h;}
+ if(s){const p=Math.max(0,Math.min(1,(t-s[0])/((s[1]-s[0])*0.85)))*100;const k=sub.querySelector('.k');k.style.backgroundImage=`linear-gradient(90deg,#f3cf86 ${p.toFixed(1)}%,#ffffff ${p.toFixed(1)}%)`;}};
 window.setCover=()=>setTime(1);
 </script></body></html>
