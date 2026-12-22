@@ -119,10 +119,10 @@ setInterval(() => {
 const fits = (p, y, x) => p.cells.every(([r, c]) => y + r >= 0 && y + r < N && x + c >= 0 && x + c < N && !game.board[y + r][x + c]);
 const canPlace = p => game.board.some((row, y) => row.some((_, x) => fits(p, y, x)));
 const stuck = () => !game.tray.some(v => v && canPlace(v));
-const MISSIONS = [{name: '별 완파', done: g => g.stars >= STARS}, {name: '3콤보', done: g => g.maxCombo >= 3}, {name: '20줄', done: g => g.lines >= 20}];
+const MISSIONS = [{name: '1단계 성공', done: g => g.stars >= STARS}, {name: '3콤보', done: g => g.maxCombo >= 3}, {name: '20줄', done: g => g.lines >= 20}];
 const missionCount = g => MISSIONS.filter(m => m.done(g)).length;
 // 칭호는 이번 판의 실제 기록으로만 정한다
-const titleOf = g => missionCount(g) === 3 ? '👑 별의 지배자' : g.stars >= STARS ? '🌟 별 완파자' : g.stars >= 4 ? '🏹 별 사냥꾼' : g.maxCombo >= 3 ? '⚡ 콤보 장인' : g.lines >= 10 ? '🧹 줄 정리 달인' : '🌱 새싹 도전자';
+const titleOf = g => missionCount(g) === 3 ? '👑 별의 지배자' : g.stars >= STARS ? '🌟 별 정복자' : g.stars >= 4 ? '🏹 별 사냥꾼' : g.maxCombo >= 3 ? '⚡ 콤보 장인' : g.lines >= 10 ? '🧹 줄 정리 달인' : '🌱 새싹 도전자';
 
 function burst(x, y, color, count, power = 1) {
   for (let i = 0; i < count; i++) parts.push({x, y, vx: (Math.random() * 260 - 130) * power, vy: -Math.random() * 260 * power, life: .5 + Math.random() * .4, color, size: 4 + Math.random() * 5});
