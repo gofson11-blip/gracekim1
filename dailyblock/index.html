@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#161b33">
 <title>오늘의 별블록</title>
+<meta name="claude:search" content="오늘의 별블록: 8x8 칸에 블록을 끌어다 놓아 줄을 지우고 숨은 별을 깨는 블록 퍼즐 게임. 날짜마다 새 판이 나오고 결과 카드로 인증할 수 있다.">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{overflow:hidden;background:#161b33;user-select:none;-webkit-user-select:none}
@@ -168,7 +169,18 @@ function card() {
   return c;
 }
 function say(t) { toast = t; toastT = 2; }
+// 다른 페이지 안에서 열리면 저장·공유가 막히므로 카드를 화면에 띄운다
+function showCard(url) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;font:700 15px system-ui;color:#fff;text-align:center';
+  const img = new Image(); img.src = url; img.alt = '인증 카드'; img.style.cssText = 'max-width:100%;max-height:75%;border-radius:14px;-webkit-touch-callout:default';
+  const p = document.createElement('p'); p.textContent = '화면을 캡처하거나 그림을 길게 눌러 저장하세요';
+  const close = document.createElement('button'); close.textContent = '닫기'; close.style.cssText = 'border:0;border-radius:999px;padding:12px 40px;font:700 16px system-ui;background:#ffb347;color:#3a2100';
+  close.onclick = () => wrap.remove();
+  wrap.append(img, p, close); document.body.append(wrap);
+}
 async function shareImage() {
+  if (window.self !== window.top) return showCard(card().toDataURL('image/png'));
   const blob = await new Promise(done => card().toBlob(done, 'image/png'));
   const name = `starblock-${game.date}.png`, file = new File([blob], name, {type: 'image/png'});
   try {
