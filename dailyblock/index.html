@@ -269,6 +269,16 @@ function text(str, x, y, size, color = '#fff', weight = 800) {
   ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
+// 제목 글씨: 주아(Jua) © 2018 The Jua Project Authors, SIL Open Font License 1.1. 제목 글자만 담았다
+const TITLE_FONT = 'data:font/woff2;base64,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';
+if (window.FontFace) new FontFace('TitleJua', `url(${TITLE_FONT})`).load().then(f => document.fonts.add(f), () => {});
+function logo(str, x, y, size) {
+  ctx.font = `${size}px TitleJua,system-ui,"Noto Sans KR",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = size * .16; ctx.strokeStyle = '#5a3413'; ctx.strokeText(str, x, y);
+  const g = ctx.createLinearGradient(0, y - size * .45, 0, y + size * .45); g.addColorStop(0, '#fff6b8'); g.addColorStop(1, '#ffc233');
+  ctx.fillStyle = g; ctx.fillText(str, x, y);
+}
 function box(x, y, w, h, color, r = 10) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 function shade(x, y, h, top, bottom) { const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, top); g.addColorStop(1, bottom); return g; }
 function star(x, y, r, color = '#ffe066', turn = 0) {
@@ -323,7 +333,7 @@ function drawHome() {
   const streak = record.last === today() || record.last === dayBefore(today(), 1) ? record.streak : 0;
   [[34, 130, 0], [52, 232, 3], [318, 128, 4], [308, 236, 1]].forEach(([x, y, c], i) => { ctx.globalAlpha = .9; cell(x - 13, y - 13 + Math.sin(t + i) * 6, 26, {color: c}); ctx.globalAlpha = 1; });
   ctx.save(); ctx.shadowColor = '#000a'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
-  text('별토끼 블록', 180, 54, 42, '#ffe066', 900); ctx.restore();
+  logo('별토끼 블록', 180, 54, 52); ctx.restore();
   text(today(), 180, 89, 15, '#dbe4ff');
   bunny('wave', 180, 196, 196, 5);
   box(34, 296, 292, 26, '#0b0e2ecc', 13); text(`모두 같은 판, 하루 3번 · ${GIFT_AT}단계 성공하면 +1번`, 180, 310, 12, '#fff', 700);
@@ -486,7 +496,7 @@ function drawCard() {
   const keep = ctx; ctx = c.getContext('2d'); ctx.scale(3, 3);
   sky(.42, 450);
   bunny(game.stars >= STARS || game.newBest ? 'joy' : game.stars >= 2 ? 'wave' : 'sad', 40, 96, 72);
-  text('⭐ 별토끼 블록', 180, 36, 26, '#ffe066'); text(game.date + (game.practice ? ' (연습)' : ''), 180, 64, 14, '#dbe4ff', 600);
+  logo('별토끼 블록', 180, 36, 34); text(game.date + (game.practice ? ' (연습)' : ''), 180, 64, 14, '#dbe4ff', 600);
   text(headline(game), 180, 105, clearedOf(game) ? 44 : 32, '#fff', 900);
   text(statLine(game), 180, 141, 14, '#dbe4ff');
   board(game, 68, 165, 28);
