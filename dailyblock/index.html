@@ -383,7 +383,8 @@ function draw() {
 }
 
 // ───── 인증 ─────
-const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${titleOf(game)}\n${game.score.toLocaleString()}점 · ${statLine(game)}\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!`;
+const SITE = 'https://oneul-starblock.netlify.app';
+const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${titleOf(game)}\n${game.score.toLocaleString()}점 · ${statLine(game)}\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!\n${SITE}`;
 function card() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const keep = ctx; ctx = c.getContext('2d'); ctx.scale(3, 3);
@@ -394,7 +395,7 @@ function card() {
   text(statLine(game), 180, 141, 14, '#dbe4ff');
   board(game, 68, 165, 28);
   text(titleOf(game), 180, 414, 22, '#ffe066');
-  text('같은 판으로 도전해 봐!', 180, 438, 13, '#8ce99a');
+  text(`같은 판 도전 → ${SITE.slice(8)}`, 180, 438, 13, '#8ce99a');
   ctx = keep;
   return c;
 }
