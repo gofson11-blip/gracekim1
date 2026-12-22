@@ -67,8 +67,8 @@
     <h1 id="title">🥞 호떡 장인</h1>
     <p id="desc">속재료를 고르고 빈 자리에 반죽 올리기
 노릇하면 뒤집고, 한 번 더 노릇하면 팔기
-손님 주문을 채우면 보너스와 시간 +2초
-완벽 5번 연속이면 🔥피버 타임</p>
+손님 주문을 채우면 보너스와 시간 +1초
+완벽 7번 연속이면 🔥피버 타임</p>
     <button class="btn" id="start">장사 시작</button>
     <button class="btn sub" id="share" hidden>점수 자랑하기</button>
     <p id="wallet"></p>
@@ -78,9 +78,9 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const DURATION = 60, FEVER = 8;
+const DURATION = 60, FEVER = 6, FEVER_NEED = 7;
 // 한 면 익힘 단계(초): 덜 익음 < GOOD <= 좋음 < PERFECT <= 완벽 < OVER <= 좋음 < BURN <= 탐
-const GOOD = 2.2, PERFECT = 3.0, OVER = 4.2, BURN = 5.6;
+const GOOD = 2.0, PERFECT = 2.8, OVER = 3.5, BURN = 4.4;
 const KEY = 'hotteok.best';
 let best = 0;
 try { best = Number(localStorage.getItem(KEY)) || 0; } catch {}
@@ -91,7 +91,7 @@ const FILLS = [{icon: '🍯', name: '꿀'}, {icon: '🌰', name: '씨앗'}, {ico
 const FACES = ['👵', '👦', '👩', '👨', '🧒', '👴', '🐶', '⛄'];
 const ITEMS = [
   {id: 'pan', name: '🍳 두꺼운 불판', desc: '타기까지 여유 +0.4초'},
-  {id: 'heater', name: '♨️ 손님 난로', desc: '손님 대기 +4초'},
+  {id: 'heater', name: '♨️ 손님 난로', desc: '손님 대기 +3초'},
   {id: 'sign', name: '🪧 새 간판', desc: '점수 +10%'},
 ];
 const PRICES = [100, 300, 800], SAVE = 'hotteok.shop';
@@ -128,9 +128,9 @@ const guests = Array.from({length: 3}, () => {
 function arrive(g) {
   const elapsed = DURATION + bonusTime - left;
   g.want = Math.floor(Math.random() * FILLS.length);
-  g.qty = 1 + Math.floor(Math.random() * (elapsed < 15 ? 1 : elapsed < 35 ? 2 : 3));
+  g.qty = 1 + Math.floor(Math.random() * (elapsed < 8 ? 1 : elapsed < 25 ? 2 : 3));
   g.size = g.qty;
-  g.max = g.wait = 20 + g.qty * 3 + save.heater * 4;
+  g.max = g.wait = 13 + g.qty * 2.5 + save.heater * 3;
   g.face = FACES[Math.floor(Math.random() * FACES.length)];
   drawGuest(g);
 }
@@ -147,7 +147,7 @@ function deliver(kind) {
   const g = guests.filter(g => g.want === kind).sort((a, b) => a.wait - b.wait)[0];
   if (!g) return 0;
   if (--g.qty > 0) { drawGuest(g); return 50; }
-  const extra = Math.min(2, 30 - bonusTime);
+  const extra = Math.min(1, 15 - bonusTime);
   bonusTime += extra; left += extra;
   say(extra ? `${g.face} 주문 완성! +${extra}초` : `${g.face} 주문 완성!`);
   const bonus = g.size * 150;
@@ -217,7 +217,7 @@ function tap(s) {
   if (s.t < GOOD) { pop(s, '아직!', '#9fc4ff'); return; }
   const perfect = s.t >= PERFECT && s.t < OVER;
   if (perfect) streak++; else streak = 0;
-  if (streak >= 5 && !feverLeft) { feverLeft = FEVER; streak = 0; beep(1200, .3, 'square'); }
+  if (streak >= FEVER_NEED && !feverLeft) { feverLeft = FEVER; streak = 0; beep(1200, .3, 'square'); }
   if (s.side === 1) {
     s.side = 2; s.t = 0; s.firstPerfect = perfect;
     s.el.classList.remove('ready');
@@ -256,17 +256,17 @@ function tick(now) {
   left -= dt;
   feverLeft = Math.max(0, feverLeft - dt);
   // 시간이 지날수록 불이 세진다
-  const heat = 1 + Math.min(1, (DURATION + bonusTime - left) / DURATION) * .7;
+  const heat = 1 + Math.min(1, (DURATION + bonusTime - left) / DURATION) * 1.1;
   for (const s of slots) {
     if (!s.on) continue;
     s.t += dt * heat;
-    if (s.t >= burnAt()) { pop(s, '탔다!', '#ff6b4a'); beep(110, .25, 'sawtooth'); combo = streak = 0; score = Math.max(0, score - 50); clear(s); }
+    if (s.t >= burnAt()) { pop(s, '탔다!', '#ff6b4a'); beep(110, .25, 'sawtooth'); combo = streak = 0; score = Math.max(0, score - 300); clear(s); }
     else paint(s);
   }
   for (const g of guests) {
     g.wait -= dt;
     if (g.want === null) { if (g.wait <= 0) arrive(g); continue; }
-    if (g.wait <= 0) { say(`${g.face} 손님이 그냥 갔어요`); combo = streak = 0; beep(160, .2, 'square'); leave(g, 2); continue; }
+    if (g.wait <= 0) { say(`${g.face} 손님이 그냥 갔어요`); combo = streak = 0; beep(160, .2, 'square'); score = Math.max(0, score - 200); leave(g, 2); continue; }
     g.el.lastElementChild.style.width = `${g.wait / g.max * 100}%`;
     g.el.classList.toggle('hurry', g.wait < 7);
   }
@@ -302,7 +302,7 @@ function end() {
   const record = score > best;
   if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
   hud();
-  const rank = score >= 30000 ? '전설의 호떡 장인' : score >= 15000 ? '시장 명물 사장님' : score >= 6000 ? '어엿한 호떡집' : '수습생';
+  const rank = score >= 25000 ? '전설의 호떡 장인' : score >= 12000 ? '시장 명물 사장님' : score >= 5000 ? '어엿한 호떡집' : '수습생';
   $('title').textContent = record ? '🎉 신기록!' : '장사 끝!';
   const coins = Math.floor(score / 200);
   save.coins += coins; persist(); shop();
