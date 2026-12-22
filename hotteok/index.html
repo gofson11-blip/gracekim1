@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2440">
+<title>호떡 장인</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#1b2440;font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #app{max-width:460px;height:100%;height:100dvh;margin:0 auto;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));position:relative}
+  header{display:flex;justify-content:space-between;gap:8px}
+  .stat{flex:1;background:#2b375e;border-radius:14px;padding:8px;text-align:center}
+  .stat small{display:block;font-size:12px;opacity:.7}
+  .stat b{font-size:22px;font-variant-numeric:tabular-nums}
+  #msg{height:44px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#ffd36b}
+  #pan{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:10px;background:#3a3f4a;border:6px solid #565d6b;border-radius:26px;padding:12px;transition:box-shadow .3s}
+  #pan.fever{box-shadow:0 0 28px 8px #ff9d2e;border-color:#ffb347}
+  .slot{position:relative;border:0;border-radius:18px;background:#2d313a;color:#fff;font:inherit;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;min-height:0}
+  .cake{width:min(78%,110px);aspect-ratio:1;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:30px;box-shadow:inset 0 -7px 0 #0002,0 5px 10px #0006}
+  .slot.on .cake{display:flex}
+  .slot.ready .cake{animation:wobble .35s infinite alternate}
+  .hint{font-size:14px;opacity:.45}
+  .slot.on .hint{display:none}
+  .bar{position:absolute;left:10%;right:10%;bottom:7px;height:7px;border-radius:4px;background:#0005;overflow:hidden;display:none}
+  .slot.on .bar{display:block}
+  .bar i{display:block;height:100%;width:0}
+  .pop{position:absolute;top:30%;font-weight:900;font-size:22px;pointer-events:none;animation:pop .8s forwards;text-shadow:0 2px 4px #000;white-space:nowrap}
+  @keyframes wobble{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+  @keyframes pop{to{transform:translateY(-40px);opacity:0}}
+  #cover{position:absolute;inset:0;background:#141b32f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;z-index:5}
+  #cover[hidden]{display:none}
+  h1{font-size:44px}
+  #cover p{line-height:1.7;white-space:pre-line}
+  .btn{border:0;border-radius:999px;padding:15px 40px;font:800 20px inherit;font-family:inherit;background:#ffb347;color:#3a2100;cursor:pointer;min-width:220px}
+  .btn.sub{background:#2b375e;color:#fff}
+  @media (prefers-reduced-motion:reduce){.slot.ready .cake{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="stat"><small>점수</small><b id="score">0</b></div>
+    <div class="stat"><small>남은 시간</small><b id="time">60</b></div>
+    <div class="stat"><small>최고</small><b id="best">0</b></div>
+  </header>
+  <div id="msg" aria-live="polite"></div>
+  <div id="pan"></div>
+  <div id="cover">
+    <h1 id="title">🥞 호떡 장인</h1>
+    <p id="desc">빈 자리를 눌러 반죽 올리기
+노릇해지면 눌러서 뒤집기
+한 번 더 노릇해지면 눌러서 팔기
+
+초록 막대일 때 누르면 완벽!
+완벽 5번 연속이면 🔥피버 타임</p>
+    <button class="btn" id="start">장사 시작</button>
+    <button class="btn sub" id="share" hidden>점수 자랑하기</button>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const DURATION = 60, FEVER = 8;
+// 한 면 익힘 단계(초): 덜 익음 < GOOD <= 좋음 < PERFECT <= 완벽 < OVER <= 좋음 < BURN <= 탐
+const GOOD = 2.2, PERFECT = 3.0, OVER = 4.2, BURN = 5.6;
+const KEY = 'hotteok.best';
+let best = 0;
+try { best = Number(localStorage.getItem(KEY)) || 0; } catch {}
+let score, left, combo, streak, feverLeft, running = false, last = 0;
+
+const slots = Array.from({length: 6}, (_, i) => {
+  const el = document.createElement('button');
+  el.className = 'slot';
+  el.setAttribute('aria-label', `불판 ${i + 1}번 자리`);
+  el.innerHTML = '<span class="hint">+ 반죽</span><span class="cake"></span><span class="bar"><i></i></span>';
+  $('pan').append(el);
+  const s = {el, cake: el.querySelector('.cake'), fill: el.querySelector('i'), on: false, t: 0, side: 1, firstPerfect: false};
+  el.addEventListener('pointerdown', e => { e.preventDefault(); tap(s); });
+  el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); tap(s); } });
+  return s;
+});
+
+let audio;
+function beep(freq, len = .09, type = 'triangle') {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(.12, now);
+  g.gain.exponentialRampToValueAtTime(.001, now + len);
+  o.connect(g).connect(audio.destination);
+  o.start(now); o.stop(now + len);
+}
+
+function pop(s, text, color) {
+  const p = document.createElement('span');
+  p.className = 'pop'; p.textContent = text; p.style.color = color;
+  s.el.append(p);
+  setTimeout(() => p.remove(), 800);
+}
+
+function clear(s) { s.on = false; s.el.classList.remove('on', 'ready'); }
+
+function tap(s) {
+  if (!running) return;
+  if (!s.on) {
+    Object.assign(s, {on: true, t: 0, side: 1, firstPerfect: false});
+    s.el.classList.add('on');
+    paint(s); beep(220, .06);
+    return;
+  }
+  if (s.t < GOOD) { pop(s, '아직!', '#9fc4ff'); return; }
+  const perfect = s.t >= PERFECT && s.t < OVER;
+  if (perfect) streak++; else streak = 0;
+  if (streak >= 5 && !feverLeft) { feverLeft = FEVER; streak = 0; beep(1200, .3, 'square'); }
+  if (s.side === 1) {
+    s.side = 2; s.t = 0; s.firstPerfect = perfect;
+    s.el.classList.remove('ready');
+    pop(s, perfect ? '완벽!' : '뒤집기', perfect ? '#7dff9b' : '#fff');
+    beep(perfect ? 660 : 440);
+    paint(s);
+    return;
+  }
+  const both = perfect && s.firstPerfect;
+  combo = perfect ? combo + 1 : 0;
+  const gain = Math.round((both ? 300 : perfect || s.firstPerfect ? 180 : 100)
+    * (1 + Math.min(combo, 10) * .1) * (feverLeft ? 2 : 1));
+  score += gain;
+  pop(s, `${both ? '꿀호떡! ' : ''}+${gain}`, both ? '#ffd36b' : '#fff');
+  beep(both ? 990 : 780, .14);
+  if (navigator.vibrate) navigator.vibrate(both ? 40 : 15);
+  clear(s);
+}
+
+function paint(s) {
+  const k = Math.min(s.t / BURN, 1);
+  // 반죽색 → 황금색 → 탄색
+  const light = s.t < OVER ? 86 - 36 * (s.t / OVER) : 50 - 28 * ((s.t - OVER) / (BURN - OVER));
+  s.cake.style.background = `hsl(${40 - 12 * k} 75% ${Math.max(light, 18)}%)`;
+  const ready = s.t >= GOOD;
+  s.el.classList.toggle('ready', ready);
+  s.cake.textContent = !ready ? (s.side === 2 ? '🍯' : '') : (s.side === 1 ? '🔄' : '✨');
+  s.fill.style.width = `${k * 100}%`;
+  s.fill.style.background = s.t < GOOD ? '#9fc4ff' : s.t < PERFECT ? '#ffd36b' : s.t < OVER ? '#4dff7c' : '#ff6b4a';
+}
+
+function tick(now) {
+  if (!running) return;
+  const dt = Math.min((now - last) / 1000, .1);
+  last = now;
+  left -= dt;
+  feverLeft = Math.max(0, feverLeft - dt);
+  // 시간이 지날수록 불이 세진다
+  const heat = 1 + (DURATION - left) / DURATION * .7;
+  for (const s of slots) {
+    if (!s.on) continue;
+    s.t += dt * heat;
+    if (s.t >= BURN) { pop(s, '탔다!', '#ff6b4a'); beep(110, .25, 'sawtooth'); combo = streak = 0; score = Math.max(0, score - 50); clear(s); }
+    else paint(s);
+  }
+  hud();
+  if (left <= 0) return end();
+  requestAnimationFrame(tick);
+}
+
+function hud() {
+  $('score').textContent = score.toLocaleString();
+  $('time').textContent = Math.max(0, Math.ceil(left));
+  $('best').textContent = best.toLocaleString();
+  $('pan').classList.toggle('fever', feverLeft > 0);
+  $('msg').textContent = feverLeft > 0 ? `🔥 피버 타임! 점수 2배 ${Math.ceil(feverLeft)}초` : combo > 1 ? `${combo} 콤보!` : '';
+}
+
+function start() {
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  score = combo = streak = feverLeft = 0; left = DURATION;
+  slots.forEach(clear);
+  $('cover').hidden = true;
+  running = true; last = performance.now();
+  hud();
+  requestAnimationFrame(tick);
+}
+
+function end() {
+  running = false;
+  const record = score > best;
+  if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
+  hud();
+  const rank = score >= 8000 ? '전설의 호떡 장인' : score >= 5000 ? '시장 명물 사장님' : score >= 2500 ? '어엿한 호떡집' : '수습생';
+  $('title').textContent = record ? '🎉 신기록!' : '장사 끝!';
+  $('desc').textContent = `${score.toLocaleString()}점\n오늘의 칭호: ${rank}`;
+  $('start').textContent = '한 판 더';
+  $('share').hidden = false;
+  $('share').textContent = '점수 자랑하기';
+  // 마지막 연타로 바로 다시 시작되지 않게 잠깐 잠금
+  $('start').disabled = true;
+  $('cover').hidden = false;
+  setTimeout(() => $('start').disabled = false, 700);
+}
+
+$('start').addEventListener('click', start);
+$('share').addEventListener('click', async () => {
+  const text = `🥞 호떡 장인에서 ${score.toLocaleString()}점! 나보다 잘 구울 수 있어?`;
+  try {
+    if (navigator.share) await navigator.share({text, url: location.href});
+    else { await navigator.clipboard.writeText(`${text} ${location.href}`); $('share').textContent = '복사했어요!'; }
+  } catch {}
+});
+$('best').textContent = best.toLocaleString();
+</script>
+</body>
+</html>
