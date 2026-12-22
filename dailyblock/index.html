@@ -226,18 +226,33 @@ function start(practice) {
   if (practice) game = newGame(today(), true);
   else {
     const g = official();
-    if (g && !g.over) game = g;
-    else if (g && (g.tryNo || 1) >= TRIES) game = topToday() || g;
-    else {
-      if (g && topToday()) store('starblock.top', topToday());
-      game = newGame(today(), false); game.tryNo = g ? (g.tryNo || 1) + 1 : 1;
-    }
+    if (g && (!g.over || (g.tryNo || 1) < TRIES)) game = g;
+    else if (g) game = topToday() || g;
+    else { game = newGame(today(), false); game.tryNo = 1; }
   }
   game.swaps ??= 1; game.stage ??= 1; game.tryNo ??= 1;
   if (!game.over && !starsLeft()) { game.stage++; game.board = stageBoard(game.seed, game.stage); }
-  state = game.over ? 'result' : game.choosing ? 'clear' : 'play'; clearT = 0;
+  state = game.over ? (!practice && triesLeft() ? 'retry' : 'result') : game.choosing ? 'clear' : 'play'; clearT = state === 'retry' ? .4 : 0;
   flash = []; parts = []; pops = []; placed = []; noteT = 0; praiseT = 0; moodT = 0; drag = null; back = null; trayT = .25; shown = game.over ? 0 : game.score;
   if (!game.over) persist();
+}
+// 끝난 뒤에는 이어할지, 처음부터 할지 고른다. 정식 도전은 어느 쪽이든 기회 1번을 쓴다
+const keptStars = () => game.board.map(row => row.map(v => v && v.star ? v : null));
+const leftIfKept = () => keptStars().flat().filter(Boolean).length || goalOf(game.stage);
+function offerRetry() { state = 'retry'; clearT = .4; parts = []; pops = []; toastT = 0; }
+function retry(keep) {
+  if (state !== 'retry' || clearT > 0 || (!game.practice && !triesLeft())) return;
+  const tryNo = game.practice ? 1 : (game.tryNo || 1) + 1;
+  if (!game.practice && topToday()) store('starblock.top', topToday());
+  if (keep) {
+    // 깬 별, 단계, 점수는 그대로 두고 블록만 치운다
+    const board = keptStars();
+    game.board = board.flat().some(Boolean) ? board : stageBoard(game.seed, game.stage);
+    game.tray = [0, 1, 2].map(() => pieceAt(game.seed, game.next++));
+    game.over = false; game.newBest = false; game.combo = 0; game.swaps = 1;
+  } else game = newGame(today(), game.practice);
+  game.tryNo = tryNo; state = 'play'; flash = []; parts = []; pops = []; placed = []; noteT = 0; praiseT = 0; moodT = 0; drag = null; back = null; trayT = .25; shown = game.score;
+  persist();
 }
 function showResult() {
   state = 'result'; parts = []; pops = []; shown = 0; toastT = 0;
@@ -435,11 +450,23 @@ function drawResult() {
   button(40, 434, 280, 56, '#ffb347', game.practice ? '📸 인증 카드 공유·저장' : '📸 오늘 최고 기록 인증', '#3a2100', shareImage);
   button(40, 504, 280, 48, '#3a4486', '글자로 복사하기', '#fff', copyText, 16);
   button(40, 566, 134, 46, '#3a4486', '홈', '#fff', () => { state = 'home'; }, 16);
-  button(186, 566, 134, 46, left ? '#2b8a3e' : '#3a4486', left ? `다시 도전 (${left})` : '연습 판', '#fff', () => start(!left), 16);
+  button(186, 566, 134, 46, left ? '#2b8a3e' : '#3a4486', left ? `다시 도전 (${left})` : '연습 판', '#fff', () => left ? offerRetry() : start(true), 16);
+}
+function drawRetry() {
+  muteButton();
+  button(8, 6, 46, 26, '#3a4486', '‹ 홈', '#fff', () => { state = 'home'; }, 14);
+  bunny('sad', 180, 128, 170, 3);
+  text('아쉬워요! 한 번 더 할까요?', 180, 238, 24, '#ffe066', 900);
+  text(`이번 기록: ${headline(game)} · ${game.score.toLocaleString()}점`, 180, 272, 15, '#dbe4ff');
+  text(game.practice ? '연습은 몇 번이든 할 수 있어요' : `남은 기회 ${triesLeft()}번`, 180, 300, 18, '#8ce99a');
+  button(30, 330, 300, 66, '#ffb347', `▶ 끝난 곳에서 이어하기`, '#3a2100', () => retry(true), 21);
+  text(`${game.stage}단계 · 남은 별 ${leftIfKept()}개 · 점수 유지, 블록만 치워요`, 180, 414, 12, '#fff', 700);
+  button(30, 434, 300, 60, '#3a4486', '↺ 처음부터 다시 (1단계)', '#fff', () => retry(false), 19);
+  button(70, 520, 220, 46, '#2a2e4a', '그만하고 기록 보기', '#dbe4ff', () => { if (clearT <= 0) showResult(); }, 15);
 }
 function draw() {
   buttons = []; sky(state === 'home' ? .12 : .42);
-  if (state === 'home') drawHome(); else if (state === 'result') drawResult(); else drawPlay();
+  if (state === 'home') drawHome(); else if (state === 'result') drawResult(); else if (state === 'retry') drawRetry(); else drawPlay();
 }
 
 // ───── 인증 ─────
@@ -520,8 +547,8 @@ let last = performance.now();
   noteT -= dt; toastT -= dt; moodT -= dt; praiseT -= dt; trayT = Math.max(0, trayT - dt);
   if (game) shown += (game.score - shown) * Math.min(1, dt * 10);
   if (back && (back.t -= dt) <= 0) back = null;
-  if (state === 'ending' && (endT -= dt) <= 0) showResult();
-  if (state === 'clear') clearT -= dt;
+  if (state === 'ending' && (endT -= dt) <= 0) { if (game.practice || triesLeft()) offerRetry(); else showResult(); }
+  if (state === 'clear' || state === 'retry') clearT -= dt;
   shake = Math.max(0, shake - dt);
   for (const f of flash) f.t -= dt;
   flash = flash.filter(f => f.t > 0);
