@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#161b33">
 <title>오늘의 별블록</title>
-<meta name="claude:search" content="오늘의 별블록: 8x8 칸에 블록을 끌어다 놓아 줄을 지우고 숨은 별을 깨는 블록 퍼즐 게임. 날짜마다 새 판이 나오고 결과 카드로 인증할 수 있다.">
+<meta name="claude:search" content="오늘의 별블록: 8x8 칸에 블록을 끌어다 놓아 줄을 지우고 숨은 별을 깨는 블록 퍼즐 게임. 날짜마다 새 판이 나오고 미션, 도장판, 결과 인증 카드가 있다.">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{overflow:hidden;background:#161b33;user-select:none;-webkit-user-select:none}
+  html,body{overflow:hidden;background:#0f1330;user-select:none;-webkit-user-select:none}
   body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh}
   canvas{touch-action:none;display:block}
 </style>
@@ -35,6 +35,7 @@ const SHAPES = ['X', 'XX', 'X/X', 'XXX', 'X/X/X', 'XXXX', 'X/X/X/X', 'XXXXX', 'X
 
 // 날짜(한국 시간)가 같으면 누구에게나 같은 별, 같은 블록 순서
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const dayBefore = (date, n) => new Date(Date.parse(date) - n * 864e5).toISOString().slice(0, 10);
 function rng(text) {
   let h = 1779033703;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353) >>> 0;
@@ -52,32 +53,34 @@ function newGame(date, practice) {
     const y = 1 + (r() * 6 | 0), x = 1 + (r() * 6 | 0);
     if (!board[y][x]) { board[y][x] = {color: -1, star: true}; placed++; }
   }
-  return {date, seed, practice, board, next: 3, tray: [0, 1, 2].map(i => pieceAt(seed, i)), score: 0, lines: 0, combo: 0, maxCombo: 0, stars: 0, over: false};
+  return {date, seed, practice, board, next: 3, tray: [0, 1, 2].map(i => pieceAt(seed, i)), score: 0, lines: 0, combo: 0, maxCombo: 0, stars: 0, swaps: 1, over: false};
 }
 
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let record = load('starblock.record') || {best: 0, streak: 0, last: ''};
 record.days ||= {};
+record.bestStreak ||= record.streak || 0;
+const save = () => store('starblock.record', record);
 // 연속 도전으로 여는 블록 모양. 점수에는 영향이 없다
 const SKINS = [{name: '기본', need: 0, colors: [...COLORS]},
   {name: '사탕', need: 3, colors: ['#ff8fab', '#ffd166', '#a0e8af', '#8ecae6', '#cdb4db', '#ffafcc']},
   {name: '네온', need: 7, colors: ['#ff0a54', '#ffbe0b', '#39ff14', '#00e5ff', '#b517ff', '#ff5ce1']},
   {name: '황금', need: 14, colors: ['#f6c453', '#e9a23b', '#ffd97d', '#d98e2b', '#f4b942', '#ffe29a']}];
-record.bestStreak ||= record.streak || 0;
 let skin = record.skin || 0;
 function wear(i) {
   if (!SKINS[i] || record.bestStreak < SKINS[i].need) return;
-  skin = record.skin = i; COLORS.splice(0, 6, ...SKINS[i].colors); store('starblock.record', record);
+  skin = record.skin = i; COLORS.splice(0, 6, ...SKINS[i].colors); save();
 }
 wear(skin);
-let parts = [], pops = [], shake = 0, placed = [], endT = 0, back = null;
-const dayBefore = (date, n) => new Date(Date.parse(date) - n * 864e5).toISOString().slice(0, 10);
-let game = null, state = 'home', drag = null, buttons = [], flash = [], note = '', noteT = 0, toast = '', toastT = 0;
+
+let game = null, state = 'home', drag = null, buttons = [], note = '', noteT = 0, toast = '', toastT = 0;
+let parts = [], pops = [], flash = [], placed = [], shake = 0, endT = 0, back = null, trayT = 0, shown = 0, praise = '', praiseT = 0;
 // 그날의 정식 도전은 저장해 두고 이어서 한다. 새로고침해도 다시 시작되지 않는다
 const official = () => { const g = load('starblock.today'); return g && g.date === today() ? g : null; };
 const persist = () => { if (game && !game.practice) store('starblock.today', game); };
 
+// ───── 소리 ─────
 let audio;
 function tone(f, to, len, type = 'triangle', vol = .1, delay = 0) {
   if (!audio || record.mute) return;
@@ -86,15 +89,35 @@ function tone(f, to, len, type = 'triangle', vol = .1, delay = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
 }
+// 잔잔한 배경 멜로디
+const TUNE = [523, 0, 659, 0, 784, 659, 0, 587, 0, 698, 0, 880, 784, 0, 659, 0];
+let beat = 0;
+setInterval(() => {
+  if (state !== 'play' || document.hidden) return;
+  const f = TUNE[beat++ % TUNE.length];
+  if (f) tone(f, f, .5, 'sine', .022);
+  if (beat % 8 === 1) tone(f / 4 || 131, f / 4 || 131, 1.2, 'triangle', .025);
+}, 320);
 
+// ───── 규칙 ─────
 const fits = (p, y, x) => p.cells.every(([r, c]) => y + r >= 0 && y + r < N && x + c >= 0 && x + c < N && !game.board[y + r][x + c]);
 const canPlace = p => game.board.some((row, y) => row.some((_, x) => fits(p, y, x)));
+const stuck = () => !game.tray.some(v => v && canPlace(v));
+const MISSIONS = [{name: '별 완파', done: g => g.stars === STARS}, {name: '3콤보', done: g => g.maxCombo >= 3}, {name: '20줄', done: g => g.lines >= 20}];
+const missionCount = g => MISSIONS.filter(m => m.done(g)).length;
+// 칭호는 이번 판의 실제 기록으로만 정한다
+const titleOf = g => missionCount(g) === 3 ? '👑 별의 지배자' : g.stars === STARS ? '🌟 별 완파자' : g.stars >= 4 ? '🏹 별 사냥꾼' : g.maxCombo >= 3 ? '⚡ 콤보 장인' : g.lines >= 10 ? '🧹 줄 정리 달인' : '🌱 새싹 도전자';
+
+function burst(x, y, color, count, power = 1) {
+  for (let i = 0; i < count; i++) parts.push({x, y, vx: (Math.random() * 260 - 130) * power, vy: -Math.random() * 260 * power, life: .5 + Math.random() * .4, color, size: 4 + Math.random() * 5});
+}
 function place(slot, y, x) {
   const p = game.tray[slot];
   if (state !== 'play' || game.over || !p || !fits(p, y, x)) return false;
   for (const [r, c] of p.cells) game.board[y + r][x + c] = {color: p.color, star: false};
   game.score += p.cells.length * 10;
-  if (!record.seen) { record.seen = true; store('starblock.record', record); }
+  if (!record.seen) { record.seen = true; save(); }
+  const before = missionCount(game);
   const rows = [...Array(N).keys()].filter(i => game.board[i].every(Boolean));
   const cols = [...Array(N).keys()].filter(i => game.board.every(row => row[i]));
   const count = rows.length + cols.length;
@@ -104,101 +127,257 @@ function place(slot, y, x) {
     for (const i of cols) for (let j = 0; j < N; j++) cleared.add(j * N + i);
     let stars = 0;
     for (const k of cleared) {
-      const r = k / N | 0, c = k % N;
-      if (game.board[r][c].star) stars++;
-      flash.push({x: c, y: r, t: .45});
-      const v = game.board[r][c];
-      for (let i = 0; i < (v.star ? 12 : 3); i++) parts.push({x: BX + c * CELL + CELL / 2, y: BY + r * CELL + CELL / 2, vx: Math.random() * 260 - 130, vy: -Math.random() * 260, life: .5 + Math.random() * .4, color: v.star ? '#ffe066' : COLORS[v.color], size: 4 + Math.random() * 5});
+      const r = k / N | 0, c = k % N, v = game.board[r][c];
+      if (v.star) stars++;
+      const delay = (Math.abs(c - x) + Math.abs(r - y)) * .025;
+      flash.push({x: c, y: r, t: .35 + delay, color: v.star ? '#ffe066' : COLORS[v.color]});
+      burst(BX + c * CELL + CELL / 2, BY + r * CELL + CELL / 2, v.star ? '#ffe066' : COLORS[v.color], v.star ? 14 : 3);
       game.board[r][c] = null;
     }
     game.combo++; game.maxCombo = Math.max(game.maxCombo, game.combo);
     game.lines += count; game.stars += stars;
-    const gain = count * count * 100 * game.combo + stars * 500;
+    let gain = count * count * 100 * game.combo + stars * 500;
+    note = stars ? `⭐ 별 ${stars}개!` : count > 1 ? `${count}줄 동시에!` : '좋아요!'; noteT = 1.1;
+    if (stars && game.stars === STARS) { gain += 3000; note = '🌟 별 완파! +3000'; }
+    if (game.board.every(row => row.every(v => !v))) { gain += 2000; note = '✨ 싹쓸이! +2000'; }
+    if (count > 1 || game.combo > 1) { praise = game.combo >= 4 ? '환상적!' : game.combo >= 3 || count >= 3 ? '대단해!' : game.combo === 2 ? '2콤보!' : '멋져!'; praiseT = .9; }
     game.score += gain; shake = Math.min(.45, .12 * count + game.combo * .04);
     pops.push({x: BX + (x + 1) * CELL, y: BY + y * CELL, text: `+${gain}`, t: 1});
-    if (game.board.every(row => row.every(v => !v))) { game.score += 2000; pops.push({x: 180, y: 290, text: '싹쓸이! +2000', t: 1.4}); }
-    note = stars ? `⭐ 별 ${stars}개!` : game.combo > 1 ? `${game.combo} 콤보!` : count > 1 ? `${count}줄!` : '좋아요!';
-    if (stars && game.stars === STARS) { game.score += 3000; note = '🌟 별 완파! +3000'; }
-    noteT = 1.1;
-    for (let i = 0; i < count; i++) tone(520 + i * 160 + game.combo * 60, 900 + i * 200, .18, 'square', .06, i * .07);
+    for (let i = 0; i < count + game.combo - 1; i++) tone(520 + i * 130, 780 + i * 190, .18, 'square', .055, i * .07);
     if (navigator.vibrate) navigator.vibrate(30 * count);
   } else { game.combo = 0; tone(240, 180, .08); placed = p.cells.map(([r, c]) => ({x: x + c, y: y + r, t: .18})); }
+  if (missionCount(game) > before) { say(`🏅 미션 달성! (${missionCount(game)}/3)`); tone(880, 1320, .3, 'sine', .1, .2); }
   game.tray[slot] = null;
-  if (game.tray.every(v => !v)) game.tray = [0, 1, 2].map(() => pieceAt(game.seed, game.next++));
-  if (!game.tray.some(v => v && canPlace(v))) finish();
+  if (game.tray.every(v => !v)) { game.tray = [0, 1, 2].map(() => pieceAt(game.seed, game.next++)); trayT = .25; }
+  if (stuck()) { if (game.swaps > 0) say('놓을 곳이 없어요! 블록을 바꿔 보세요'); else finish(); }
   persist();
   return true;
 }
+// 한 판에 한 번, 남은 블록을 새로 뽑는다. 순서는 그날 모두에게 같다
+function useSwap() {
+  if (state !== 'play' || !game.swaps) return;
+  game.swaps--; game.tray = game.tray.map(v => v && pieceAt(game.seed, game.next++)); trayT = .25;
+  tone(300, 900, .25, 'triangle', .1);
+  if (stuck()) finish();
+  persist();
+}
 function finish() {
-  game.over = true; state = 'ending'; endT = 1.5; tone(400, 120, .6, 'sawtooth', .1);
+  game.over = true; state = 'ending'; endT = 1.5; drag = null; tone(400, 120, .6, 'sawtooth', .1);
   if (game.practice) return;
   if (record.last !== game.date) {
-    const yesterday = new Date(Date.parse(game.date) - 864e5).toISOString().slice(0, 10);
-    record.streak = record.last === yesterday ? record.streak + 1 : 1;
+    record.streak = record.last === dayBefore(game.date, 1) ? record.streak + 1 : 1;
     record.last = game.date;
   }
-  if (record.best && game.score > record.best) {
-    game.newBest = true;
-  }
+  if (record.best && game.score > record.best) game.newBest = true;
   record.best = Math.max(record.best, game.score);
   record.bestStreak = Math.max(record.bestStreak, record.streak);
   record.days[game.date] = {score: game.score, stars: game.stars};
   for (const d of Object.keys(record.days).sort().slice(0, -60)) delete record.days[d];
-  store('starblock.record', record);
+  save();
 }
 function start(practice) {
   game = practice ? newGame(today(), true) : official() || newGame(today(), false);
-  state = game.over ? 'result' : 'play'; flash = []; parts = []; pops = []; placed = []; noteT = 0; drag = null; back = null;
+  game.swaps ??= 1;
+  state = game.over ? 'result' : 'play';
+  flash = []; parts = []; pops = []; placed = []; noteT = 0; praiseT = 0; drag = null; back = null; trayT = .25; shown = game.over ? 0 : game.score;
   persist();
 }
-
 function showResult() {
-  state = 'result'; parts = []; pops = [];
+  state = 'result'; parts = []; pops = []; shown = 0;
   if (!game.newBest) return;
   for (let i = 0; i < 90; i++) parts.push({x: Math.random() * W, y: -Math.random() * 200, vx: Math.random() * 80 - 40, vy: Math.random() * 100, life: 1.5 + Math.random(), color: COLORS[i % 6], size: 5 + Math.random() * 5});
   [520, 660, 780, 1040].forEach((f, i) => tone(f, f * 1.02, .22, 'square', .06, i * .11));
 }
-const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${titleOf(game)}\n${game.score.toLocaleString()}점 · 별 ${game.stars}/${STARS} · 최고 ${game.maxCombo}콤보\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!`;
 
+// ───── 그리기 ─────
 function text(str, x, y, size, color = '#fff', weight = 800) {
   ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
 function box(x, y, w, h, color, r = 10) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function shade(x, y, h, top, bottom) { const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, top); g.addColorStop(1, bottom); return g; }
+function star(x, y, r, color = '#ffe066', turn = 0) {
+  ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + turn + i * Math.PI / 5, q = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.fill();
+}
 function button(x, y, w, h, color, label, ink, on, size = 19) {
-  box(x, y + 4, w, h, '#0006', 16); box(x, y, w, h, color, 16); text(label, x + w / 2, y + h / 2 + 1, size, ink);
-  buttons.push({x, y, w, h, on});
+  box(x, y + 4, w, h, '#0007', 16); box(x, y, w, h, color, 16); box(x + 6, y + 3, w - 12, h * .38, '#ffffff22', 10);
+  text(label, x + w / 2, y + h / 2 + 1, size, ink); buttons.push({x, y, w, h, on});
 }
 function cell(x, y, s, v) {
-  box(x + 1, y + 1, s - 2, s - 2, v.color < 0 ? '#5c4a12' : COLORS[v.color], s * .18);
-  box(x + s * .14, y + s * .1, s * .72, s * .2, '#ffffff40', s * .1);
-  if (v.star) text('⭐', x + s / 2, y + s / 2 + 1, s * .55);
+  const base = v.color < 0 ? '#7a621a' : COLORS[v.color], r = s * .2;
+  box(x + 1, y + 1, s - 2, s - 2, base, r);
+  box(x + 1, y + 1, s - 2, s - 2, shade(x, y, s, '#ffffff55', '#00000045'), r);
+  box(x + s * .14, y + s * .14, s * .72, s * .72, base, r * .7);
+  box(x + s * .2, y + s * .18, s * .6, s * .22, '#ffffff38', s * .1);
+  if (v.star) {
+    const beatS = 1 + Math.sin(performance.now() / 260 + x) * .08;
+    star(x + s / 2, y + s / 2 + 1, s * .36 * beatS, '#00000055'); star(x + s / 2, y + s / 2, s * .33 * beatS);
+    star(x + s / 2, y + s / 2, s * .14, '#fff9d6');
+  }
 }
 function board(g, x0, y0, s) {
-  box(x0 - 5, y0 - 5, s * N + 10, s * N + 10, '#252c50', 12);
+  box(x0 - 7, y0 - 7, s * N + 14, s * N + 14, '#3a4486', 16); box(x0 - 4, y0 - 4, s * N + 8, s * N + 8, '#1c2250', 13);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    box(x0 + x * s + 1, y0 + y * s + 1, s - 2, s - 2, '#1b2142', s * .18);
+    box(x0 + x * s + 1, y0 + y * s + 1, s - 2, s - 2, (x + y) % 2 ? '#262d61' : '#2a3268', s * .2);
     if (g.board[y][x]) cell(x0 + x * s, y0 + y * s, s, g.board[y][x]);
   }
 }
+const SKY = Array.from({length: 45}, (_, i) => ({x: (i * 97) % W, y: (i * 173) % H, r: .6 + (i % 3) * .5, p: i}));
+function sky() {
+  ctx.fillStyle = shade(0, 0, H, '#2a2466', '#0d1129'); ctx.fillRect(0, 0, W, H);
+  const t = performance.now() / 700;
+  for (const s of SKY) { ctx.globalAlpha = .25 + Math.abs(Math.sin(t + s.p)) * .55; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+const sizeOf = p => ({w: Math.max(...p.cells.map(c => c[1])) + 1, h: Math.max(...p.cells.map(c => c[0])) + 1});
 // 끌고 있는 블록이 놓일 칸 (손가락 위쪽에 보여 준다)
 function dropSpot() {
-  const p = game.tray[drag.slot], h = Math.max(...p.cells.map(c => c[0])) + 1, w = Math.max(...p.cells.map(c => c[1])) + 1;
+  const p = game.tray[drag.slot], {w, h} = sizeOf(p);
   const left = drag.x - w * CELL / 2, top = drag.y - 60 - h * CELL;
   return {p, left, top, y: Math.round((top - BY) / CELL), x: Math.round((left - BX) / CELL)};
 }
+const muteButton = () => button(310, 8, 38, 30, '#3a4486', record.mute ? '🔇' : '🔊', '#fff', () => { record.mute = !record.mute; save(); }, 16);
 
+function drawHome() {
+  muteButton();
+  const g = official(), t = performance.now() / 600;
+  const streak = record.last === today() || record.last === dayBefore(today(), 1) ? record.streak : 0;
+  [[34, 70, 0], [70, 112, 3], [306, 72, 4], [276, 116, 1], [30, 158, 2], [320, 164, 5]].forEach(([x, y, c], i) => { ctx.globalAlpha = .85; cell(x - 14, y - 14 + Math.sin(t + i) * 6, 28, {color: c}); ctx.globalAlpha = 1; });
+  ctx.save(); ctx.shadowColor = '#ffd43b'; ctx.shadowBlur = 28; star(180, 86, 46 + Math.sin(t) * 3, '#ffd43b', Math.sin(t / 2) * .15); ctx.restore(); star(180, 86, 20, '#fff3bf', Math.sin(t / 2) * .15);
+  text('오늘의 별블록', 180, 169, 40, '#00000066'); text('오늘의 별블록', 180, 165, 40, '#ffe066', 900);
+  text(today(), 180, 204, 15, '#bac8ff');
+  box(40, 224, 280, 92, '#ffffff12', 18);
+  ['블록을 놓아 가로·세로 줄 지우기', `별 ${STARS}개를 모두 깨면 완파!`, '오늘은 모두가 같은 판 · 정식 도전 1번'].forEach((s, i) => text(s, 180, 244 + i * 26, 14, '#fff', 600));
+  text(`🔥 ${streak}일 연속 · 최고 ${record.best.toLocaleString()}점`, 180, 338, 17, '#8ce99a');
+  for (let i = 0; i < 7; i++) {
+    const date = dayBefore(today(), 6 - i), d = record.days[date], x = 39 + i * 47;
+    box(x - 20, 358, 40, 46, d ? (d.stars === STARS ? '#8a6d14' : '#2f6d50') : '#ffffff14', 11);
+    if (d && d.stars === STARS) star(x, 375, 10); else text(d ? '✔' : '·', x, 375, 17);
+    text(i === 6 ? '오늘' : `${+date.slice(8)}일`, x, 394, 10, '#dbe4ff', 600);
+  }
+  button(50, 424, 260, 64, '#ffb347', !g ? '오늘의 도전 시작' : g.over ? '오늘 결과 보기' : '이어서 하기', '#3a2100', () => start(false), 23);
+  button(80, 504, 200, 46, '#3a4486', '연습하기 (무제한)', '#fff', () => start(true), 16);
+  SKINS.forEach((k, i) => {
+    const x = 27 + i * 78, open = record.bestStreak >= k.need;
+    box(x, 570, 72, 46, i === skin ? '#ffe066' : '#ffffff18', 12); box(x + 3, 573, 66, 40, '#1c2250', 10);
+    if (open) for (let j = 0; j < 3; j++) box(x + 12 + j * 17, 578, 14, 14, k.colors[j], 3);
+    text(open ? k.name : `🔒 ${k.need}일`, x + 36, open ? 603 : 593, 11, '#dbe4ff');
+    buttons.push({x, y: 570, w: 72, h: 46, on: () => open ? wear(i) : say(`${k.need}일 연속 도전하면 열려요`)});
+  });
+}
+
+function drawPlay() {
+  muteButton();
+  button(12, 40, 62, 34, '#3a4486', '‹ 홈', '#fff', () => { state = 'home'; }, 14);
+  text(game.practice ? '연습 판' : `${game.date} 도전`, 180, 22, 13, game.practice ? '#99e9f2' : '#ffe066');
+  text(Math.round(shown).toLocaleString(), 180, 57, 40, '#fff', 900);
+  box(268, 42, 80, 30, '#ffffff16', 15); star(286, 57, 10); text(`${game.stars}/${STARS}`, 319, 58, 17);
+
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake * 18, (Math.random() - .5) * shake * 18);
+  board(game, BX, BY, CELL);
+  const danger = game.board.flat().filter(v => !v).length <= 22;
+  if (danger) {
+    ctx.strokeStyle = `rgba(255,90,90,${.55 + Math.sin(performance.now() / 160) * .35})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(BX - 6, BY - 6, N * CELL + 12, N * CELL + 12, 16); ctx.stroke();
+  }
+  for (const f of placed) { ctx.globalAlpha = f.t * 3; box(BX + f.x * CELL, BY + f.y * CELL, CELL, CELL, '#fff', 9); }
+  for (const f of flash) {
+    const k = Math.min(1, f.t / .35), s = CELL * k;
+    box(BX + f.x * CELL + (CELL - s) / 2, BY + f.y * CELL + (CELL - s) / 2, s, s, f.t > .25 ? '#fff' : f.color, 9);
+  }
+  ctx.globalAlpha = 1;
+  const d = drag && dropSpot();
+  if (d && fits(d.p, d.y, d.x)) {
+    // 놓으면 지워질 줄을 미리 밝혀 준다
+    const g = game.board.map(row => row.map(Boolean)); for (const [r, c] of d.p.cells) g[d.y + r][d.x + c] = true;
+    ctx.globalAlpha = .3 + Math.sin(performance.now() / 90) * .1;
+    for (let i = 0; i < N; i++) {
+      if (g[i].every(Boolean)) box(BX, BY + i * CELL, N * CELL, CELL, '#ffe066', 8);
+      if (g.every(row => row[i])) box(BX + i * CELL, BY, CELL, N * CELL, '#ffe066', 8);
+    }
+    ctx.globalAlpha = .4; for (const [r, c] of d.p.cells) cell(BX + (d.x + c) * CELL, BY + (d.y + r) * CELL, CELL, {color: d.p.color});
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  MISSIONS.forEach((m, i) => {
+    const x = 14 + i * 113, ok = m.done(game);
+    box(x, 462, 106, 22, ok ? '#2b8a3e' : '#ffffff14', 11);
+    text(`${ok ? '✓' : '○'} ${m.name}`, x + 53, 474, 12, ok ? '#fff' : '#bac8ff', 700);
+  });
+
+  game.tray.forEach((p, i) => {
+    if (!p || (drag && drag.slot === i) || (back && back.slot === i)) return;
+    const {w, h} = sizeOf(p), s = 20 * (1 - trayT * 2);
+    if (!canPlace(p)) ctx.globalAlpha = .3;
+    for (const [r, c] of p.cells) cell(60 + i * 120 - w * s / 2 + c * s, TRAY - h * s / 2 + r * s, s, {color: p.color});
+    ctx.globalAlpha = 1;
+  });
+  if (back && game.tray[back.slot]) {
+    const k = 1 - back.t / .2, p = game.tray[back.slot], {w, h} = sizeOf(p), s = CELL + (20 - CELL) * k;
+    const x = back.left + (60 + back.slot * 120 - w * 10 - back.left) * k, y = back.top + (TRAY - h * 10 - back.top) * k;
+    for (const [r, c] of p.cells) cell(x + c * s, y + r * s, s, {color: p.color});
+  }
+  const need = game.swaps > 0 && stuck() && state === 'play';
+  button(105, 596, 150, 34, game.swaps ? (need && Math.sin(performance.now() / 150) > 0 ? '#e8590c' : '#3a4486') : '#2a2e4a', game.swaps ? '🔄 블록 바꾸기 1번' : '바꾸기 사용함', game.swaps ? '#fff' : '#748ffc', useSwap, 13);
+  if (d) for (const [r, c] of d.p.cells) cell(d.left + c * CELL, d.top + r * CELL, CELL, {color: d.p.color});
+
+  // 처음 하는 사람에게는 손가락으로 끄는 방법을 보여 준다
+  if (!record.seen && !drag && state === 'play') {
+    const k = (performance.now() / 1400) % 1;
+    box(40, 448, 280, 36, '#000d', 18); text('블록을 위로 끌어서 판에 놓아요', 180, 467, 15, '#ffe066');
+    ctx.globalAlpha = 1 - Math.max(0, k - .7) * 3; text('👆', 70 + k * 100, 566 - k * 230, 40); ctx.globalAlpha = 1;
+  }
+  for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life * 2); box(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size, q.color, 2); }
+  for (const q of pops) { ctx.globalAlpha = Math.min(1, q.t * 2); text(q.text, Math.max(70, Math.min(290, q.x)), q.y - (1.4 - q.t) * 34, 26, '#ffe066', 900); }
+  ctx.globalAlpha = 1;
+
+  if (noteT > 0) text(note, 180, 94, 21 + Math.max(0, noteT - .9) * 50, '#8ce99a');
+  else if (danger && state === 'play') text('⚠ 공간이 얼마 없어요!', 180, 95, 14, '#ff8787');
+  else if (game.combo > 0 && state === 'play') text(`🔥 ${game.combo}콤보 · 다음 블록도 지우면 이어져요`, 180, 95, 14, '#ffc078');
+  if (praiseT > 0) {
+    const s = 40 + Math.max(0, praiseT - .7) * 100;
+    ctx.globalAlpha = Math.min(1, praiseT * 2.5); ctx.lineWidth = 7; ctx.strokeStyle = '#3b1d6e';
+    text(praise, 180, 286, s, 'transparent', 900); ctx.strokeText(praise, 180, 286); text(praise, 180, 286, s, '#ffe066', 900); ctx.globalAlpha = 1;
+  }
+  if (state === 'ending') { box(30, 252, 300, 70, '#000e', 18); text('더 놓을 곳이 없어요', 180, 277, 22); text(`${game.score.toLocaleString()}점 · 별 ${game.stars}/${STARS}`, 180, 304, 14, '#ffe066'); }
+}
+
+const statLine = g => `별 ${g.stars}/${STARS} · ${g.lines}줄 · ${g.maxCombo}콤보 · 미션 ${missionCount(g)}/3`;
+function drawResult() {
+  text(game.practice ? '연습 결과' : '오늘의 결과', 180, 34, 24, '#ffe066');
+  text(`${Math.round(shown).toLocaleString()}점`, 180, 86, 46, '#fff', 900);
+  text(statLine(game), 180, 128, 15, '#dbe4ff');
+  board(game, 68, 156, 28);
+  text(game.newBest ? `🎉 신기록! · ${titleOf(game)}` : titleOf(game), 180, 400, 17, '#ffe066');
+  if (!game.practice) text(`🔥 ${record.streak}일 연속 · 내일 새 판이 열려요`, 180, 421, 13, '#8ce99a');
+  for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life); box(q.x, q.y, q.size, q.size, q.color, 2); }
+  ctx.globalAlpha = 1;
+  button(40, 434, 280, 56, '#ffb347', '📸 인증 카드 공유·저장', '#3a2100', shareImage);
+  button(40, 504, 280, 48, '#3a4486', '글자로 복사하기', '#fff', copyText, 16);
+  button(40, 566, 134, 46, '#3a4486', '홈', '#fff', () => { state = 'home'; }, 16);
+  button(186, 566, 134, 46, '#3a4486', '연습 판', '#fff', () => start(true), 16);
+}
+function draw() {
+  buttons = []; sky();
+  if (state === 'home') drawHome(); else if (state === 'result') drawResult(); else drawPlay();
+}
+
+// ───── 인증 ─────
+const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${titleOf(game)}\n${game.score.toLocaleString()}점 · ${statLine(game)}\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!`;
 function card() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const keep = ctx; ctx = c.getContext('2d'); ctx.scale(3, 3);
-  const bg = ctx.createLinearGradient(0, 0, 0, 450); bg.addColorStop(0, '#2b2a6b'); bg.addColorStop(1, '#161b33');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, 360, 450);
-  text('⭐ 오늘의 별블록', 180, 36, 26, '#ffd36b'); text(game.date + (game.practice ? ' (연습)' : ''), 180, 64, 14, '#cdd3f0', 600);
-  text(`${game.score.toLocaleString()}점`, 180, 106, 44);
-  text(`별 ${game.stars}/${STARS} · ${game.lines}줄 · 최고 ${game.maxCombo}콤보`, 180, 142, 15, '#cdd3f0');
-  board(game, 68, 168, 28);
-  text(titleOf(game), 180, 410, 22, '#ffe066');
-  text('같은 판으로 도전해 봐!', 180, 436, 14, '#7dff9b');
+  sky();
+  text('⭐ 오늘의 별블록', 180, 36, 26, '#ffe066'); text(game.date + (game.practice ? ' (연습)' : ''), 180, 64, 14, '#dbe4ff', 600);
+  text(`${game.score.toLocaleString()}점`, 180, 105, 44, '#fff', 900);
+  text(statLine(game), 180, 141, 14, '#dbe4ff');
+  board(game, 68, 165, 28);
+  text(titleOf(game), 180, 414, 22, '#ffe066');
+  text('같은 판으로 도전해 봐!', 180, 438, 13, '#8ce99a');
   ctx = keep;
   return c;
 }
@@ -230,109 +409,7 @@ async function copyText() {
   catch { say('복사가 안 돼요. 카드를 저장해 주세요'); }
 }
 
-// 칭호는 이번 판의 실제 기록으로만 정한다
-const titleOf = g => g.stars === STARS && g.maxCombo >= 3 ? '👑 별의 지배자' : g.stars === STARS ? '🌟 별 완파자' : g.stars >= 4 ? '🏹 별 사냥꾼' : g.maxCombo >= 3 ? '⚡ 콤보 장인' : g.lines >= 10 ? '🧹 줄 정리 달인' : '🌱 새싹 도전자';
-const muteButton = () => button(310, 8, 38, 30, '#2f3866', record.mute ? '🔇' : '🔊', '#fff', () => { record.mute = !record.mute; store('starblock.record', record); }, 16);
-
-function draw() {
-  buttons = [];
-  ctx.fillStyle = '#161b33'; ctx.fillRect(0, 0, W, H);
-  if (state === 'home') {
-    muteButton();
-    const g = official(), streak = record.last === today() || record.last === new Date(Date.parse(today()) - 864e5).toISOString().slice(0, 10) ? record.streak : 0;
-    text('⭐', 180, 90, 64); text('오늘의 별블록', 180, 162, 38, '#ffd36b');
-    text(today(), 180, 204, 16, '#cdd3f0');
-    ['블록을 놓아 가로·세로 줄 지우기', `숨은 별 ${STARS}개를 모두 깨면 완파!`, '오늘은 모두가 같은 판, 정식 도전은 1번'].forEach((t, i) => text(t, 180, 252 + i * 28, 15, '#fff', 600));
-    text(`🔥 ${streak}일 연속 · 최고 ${record.best.toLocaleString()}점`, 180, 340, 17, '#7dff9b');
-    for (let i = 0; i < 7; i++) {
-      const date = dayBefore(today(), 6 - i), d = record.days[date], x = 39 + i * 47;
-      box(x - 20, 362, 40, 44, d ? (d.stars === STARS ? '#8a6d14' : '#2f5d46') : '#252c50', 10);
-      text(d ? (d.stars === STARS ? '🌟' : '✔') : '·', x, 376, 17);
-      text(i === 6 ? '오늘' : `${+date.slice(8)}일`, x, 396, 10, '#cdd3f0', 600);
-    }
-    SKINS.forEach((k, i) => {
-      const x = 27 + i * 78, open = record.bestStreak >= k.need;
-      box(x, 570, 72, 46, i === skin ? '#ffffff' : '#252c50', 12); box(x + 3, 573, 66, 40, '#1b2142', 10);
-      if (open) for (let j = 0; j < 3; j++) box(x + 12 + j * 17, 578, 14, 14, k.colors[j], 3);
-      text(open ? k.name : `🔒 ${k.need}일`, x + 36, open ? 603 : 593, 11, '#cdd3f0');
-      buttons.push({x, y: 570, w: 72, h: 46, on: () => open ? wear(i) : say(`${k.need}일 연속 도전하면 열려요`)});
-    });
-    button(50, 424, 260, 64, '#ffb347', !g ? '오늘의 도전 시작' : g.over ? '오늘 결과 보기' : '이어서 하기', '#3a2100', () => start(false), 22);
-    button(80, 504, 200, 46, '#2f3866', '연습하기 (무제한)', '#fff', () => start(true), 16);
-    return;
-  }
-  if (state === 'play' || state === 'ending') {
-    muteButton();
-    text(game.practice ? '연습 판' : `${game.date} 도전`, 180, 22, 14, game.practice ? '#8fd3ff' : '#ffd36b');
-    text(game.score.toLocaleString(), 180, 56, 38);
-    text(`⭐ ${game.stars}/${STARS}`, 300, 58, 18); button(12, 40, 62, 34, '#2f3866', '‹ 홈', '#fff', () => { state = 'home'; }, 14);
-    ctx.save();
-    if (shake > 0) ctx.translate((Math.random() - .5) * shake * 18, (Math.random() - .5) * shake * 18);
-    board(game, BX, BY, CELL);
-    if (game.board.flat().filter(v => !v).length <= 22) {
-      ctx.strokeStyle = `rgba(255,90,90,${.55 + Math.sin(performance.now() / 160) * .35})`; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.roundRect(BX - 5, BY - 5, N * CELL + 10, N * CELL + 10, 12); ctx.stroke();
-      text('공간이 얼마 없어요!', 180, 474, 14, '#ff8787');
-    }
-    for (const f of placed) { ctx.globalAlpha = f.t * 3; box(BX + f.x * CELL, BY + f.y * CELL, CELL, CELL, '#fff', 8); }
-    for (const f of flash) { ctx.globalAlpha = f.t * 2; box(BX + f.x * CELL, BY + f.y * CELL, CELL, CELL, '#fff', 8); }
-    ctx.globalAlpha = 1;
-    if (drag) {
-      const d = dropSpot();
-      if (fits(d.p, d.y, d.x)) {
-        // 놓으면 지워질 줄을 미리 밝혀 준다
-        const g = game.board.map(row => row.map(Boolean)); for (const [r, c] of d.p.cells) g[d.y + r][d.x + c] = true;
-        ctx.globalAlpha = .28 + Math.sin(performance.now() / 90) * .1;
-        for (let i = 0; i < N; i++) {
-          if (g[i].every(Boolean)) box(BX, BY + i * CELL, N * CELL, CELL, '#ffe066', 8);
-          if (g.every(row => row[i])) box(BX + i * CELL, BY, CELL, N * CELL, '#ffe066', 8);
-        }
-        ctx.globalAlpha = .35; for (const [r, c] of d.p.cells) cell(BX + (d.x + c) * CELL, BY + (d.y + r) * CELL, CELL, {color: d.p.color}); ctx.globalAlpha = 1; }
-      ctx.restore(); ctx.save();
-      for (const [r, c] of d.p.cells) cell(d.left + c * CELL, d.top + r * CELL, CELL, {color: d.p.color});
-    }
-    game.tray.forEach((p, i) => {
-      if (!p || (drag && drag.slot === i) || (back && back.slot === i)) return;
-      const s = 20, w = Math.max(...p.cells.map(c => c[1])) + 1, h = Math.max(...p.cells.map(c => c[0])) + 1;
-      if (!canPlace(p)) ctx.globalAlpha = .3;
-      for (const [r, c] of p.cells) cell(60 + i * 120 - w * s / 2 + c * s, TRAY - h * s / 2 + r * s, s, {color: p.color});
-      ctx.globalAlpha = 1;
-    });
-    if (back && game.tray[back.slot]) {
-      const k = 1 - back.t / .2, p = game.tray[back.slot], w = Math.max(...p.cells.map(c => c[1])) + 1, h = Math.max(...p.cells.map(c => c[0])) + 1, s = CELL + (20 - CELL) * k;
-      const x = back.left + (60 + back.slot * 120 - w * 10 - back.left) * k, y = back.top + (TRAY - h * 10 - back.top) * k;
-      for (const [r, c] of p.cells) cell(x + c * s, y + r * s, s, {color: p.color});
-    }
-    text('블록을 끌어다 놓으세요', 180, 616, 13, '#8890b8', 600);
-    // 처음 하는 사람에게는 손가락으로 끄는 방법을 보여 준다
-    if (!record.seen && !drag && state === 'play') {
-      const k = (performance.now() / 1400) % 1;
-      box(40, 448, 280, 36, '#000c', 18); text('블록을 위로 끌어서 판에 놓아요', 180, 467, 15, '#ffe066');
-      ctx.globalAlpha = 1 - Math.max(0, k - .7) * 3; text('👆', 70 + k * 100, 566 - k * 230, 40); ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-    for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life * 2); box(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size, q.color, 2); }
-    for (const q of pops) { ctx.globalAlpha = Math.min(1, q.t * 2); text(q.text, Math.max(70, Math.min(290, q.x)), q.y - (1.4 - q.t) * 34, 26, '#ffe066', 900); }
-    ctx.globalAlpha = 1;
-    if (noteT <= 0 && game.combo > 0 && state === 'play') text(`🔥 ${game.combo}콤보 · 다음 블록으로도 지우면 이어져요`, 180, 98, 14, '#ffa94d');
-    if (state === 'ending') { box(30, 252, 300, 70, '#000e', 18); text('더 놓을 곳이 없어요', 180, 277, 22); text(`${game.score.toLocaleString()}점 · 별 ${game.stars}/${STARS}`, 180, 304, 14, '#ffe066'); }
-    if (noteT > 0) text(note, 180, 96, 22 + Math.max(0, noteT - .9) * 50, '#7dff9b');
-    return;
-  }
-  text(game.practice ? '연습 결과' : '오늘의 결과', 180, 34, 24, '#ffd36b');
-  text(`${game.score.toLocaleString()}점`, 180, 86, 46);
-  text(`별 ${game.stars}/${STARS} · ${game.lines}줄 · 최고 ${game.maxCombo}콤보`, 180, 128, 16, '#cdd3f0');
-  board(game, 68, 156, 28);
-  text(game.newBest ? `🎉 신기록! · ${titleOf(game)}` : titleOf(game), 180, 399, 17, '#ffe066');
-  if (!game.practice) text(`🔥 ${record.streak}일 연속 · 내일 새 판이 열려요`, 180, 420, 13, '#7dff9b');
-  for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life); box(q.x, q.y, q.size, q.size, q.color, 2); }
-  ctx.globalAlpha = 1;
-  button(40, 434, 280, 56, '#ffb347', '📸 인증 카드 공유·저장', '#3a2100', shareImage);
-  button(40, 504, 280, 48, '#2f3866', '글자로 복사하기', '#fff', copyText, 16);
-  button(40, 566, 134, 46, '#2f3866', '홈', '#fff', () => { state = 'home'; }, 16);
-  button(186, 566, 134, 46, '#2f3866', '연습 판', '#fff', () => start(true), 16);
-}
-
+// ───── 입력과 반복 ─────
 function point(e) {
   const r = cv.getBoundingClientRect();
   return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
@@ -357,20 +434,21 @@ cv.addEventListener('pointercancel', () => drag = null);
 let last = performance.now();
 (function frame(now) {
   const dt = Math.min((now - last) / 1000 || 0, .05); last = now;
-  noteT -= dt; toastT -= dt;
+  noteT -= dt; toastT -= dt; praiseT -= dt; trayT = Math.max(0, trayT - dt);
+  if (game) shown += (game.score - shown) * Math.min(1, dt * 10);
   if (back && (back.t -= dt) <= 0) back = null;
   if (state === 'ending' && (endT -= dt) <= 0) showResult();
   shake = Math.max(0, shake - dt);
   for (const f of flash) f.t -= dt;
+  flash = flash.filter(f => f.t > 0);
   for (const f of placed) f.t -= dt;
   placed = placed.filter(f => f.t > 0);
   for (const q of parts) { q.life -= dt; q.vy += 700 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
   parts = parts.filter(q => q.life > 0);
   for (const q of pops) q.t -= dt;
   pops = pops.filter(q => q.t > 0);
-  flash = flash.filter(f => f.t > 0);
   draw();
-  if (toastT > 0) { box(40, 300, 280, 44, '#000d', 22); text(toast, 180, 323, 15); }
+  if (toastT > 0) { box(30, 340, 300, 44, '#000e', 22); text(toast, 180, 363, 15); }
   requestAnimationFrame(frame);
 })(last);
 </script>
