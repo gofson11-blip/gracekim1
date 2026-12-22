@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2440">
+<title>간식 대전</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{overflow:hidden;background:#141b32;user-select:none;-webkit-user-select:none}
+  body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh}
+  canvas{touch-action:none;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="간식 대전 게임"></canvas>
+<script>
+'use strict';
+const W = 360, H = 640, GROUND = 330, LEFT = 34, RIGHT = 326;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function resize() {
+  const k = Math.min(innerWidth / W, innerHeight / H), d = window.devicePixelRatio || 1;
+  cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
+  cv.width = W * k * d; cv.height = H * k * d;
+  ctx.setTransform(k * d, 0, 0, k * d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// 상성: 기병은 원거리에게 2배, 창(꼬치)은 기병에게 2배, 방패는 화살 피해를 크게 줄인다
+const UNITS = [
+  {name: '꼬치병', icon: '🍢', cost: 25, hp: 60, atk: 12, range: 14, speed: 28, cd: .8, color: '#ff9d5c', tip: '기병에 강함'},
+  {name: '어묵궁수', icon: '🏹', cost: 40, hp: 34, atk: 11, range: 82, speed: 24, cd: 1.1, color: '#ffd36b', tip: '멀리서 공격'},
+  {name: '호떡방패', icon: '🛡️', cost: 70, hp: 230, atk: 8, range: 14, speed: 18, cd: 1, color: '#c97b2c', tip: '화살에 강함'},
+  {name: '붕어기병', icon: '🐟', cost: 90, hp: 120, atk: 22, range: 16, speed: 55, cd: .9, color: '#e8b04a', tip: '궁수에 강함'},
+];
+const ERAS = [{name: '포장마차', xp: 80, sky: ['#7ec8ff', '#ffe9c2']}, {name: '야시장', xp: 220, sky: ['#3b2a6b', '#ff8f6b']}, {name: '우주 매점', xp: Infinity, sky: ['#05061a', '#3a2a80']}];
+const PERKS = [
+  {id: 'atk', name: '매운 양념', desc: '우리 공격력 +25%'},
+  {id: 'hp', name: '든든한 국물', desc: '우리 체력 +25%'},
+  {id: 'food', name: '재료 직송', desc: '재료 차는 속도 +25%'},
+  {id: 'cheap', name: '단골 할인', desc: '병사 비용 -15%'},
+  {id: 'splash', name: '튀는 국물', desc: '궁수 공격이 주변까지'},
+  {id: 'twin', name: '1+1 행사', desc: '20% 확률로 병사 2명'},
+  {id: 'bomb', name: '펄펄 끓는 냄비', desc: '국물 폭탄이 더 자주, 세게'},
+  {id: 'xp', name: '비법 노트', desc: '진화 경험치 +40%'},
+  {id: 'wall', name: '튼튼한 가게', desc: '우리 가게 체력 +40% 회복 포함'},
+];
+const SHOP = [{id: 'base', name: '🏠 가게 확장', desc: '가게 체력 +15%'}, {id: 'food', name: '🧺 큰 바구니', desc: '재료 속도 +8%'}, {id: 'atk', name: '🌶️ 비법 소스', desc: '공격력 +8%'}];
+const SAVE = 'snackwar.save';
+let save = {candy: 0, best: 0, base: 0, food: 0, atk: 0};
+try { const d = JSON.parse(localStorage.getItem(SAVE)) || {}; for (const k in save) if (Number.isFinite(d[k])) save[k] = d[k]; } catch {}
+const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch {} };
+const price = id => 20 + save[id] * 15;
+
+let state = 'title', stage, perks, baseHp, baseMax, foeHp, foeMax, food, xp, era, foeEra, units, shots, texts, parts, bombCd, spawnT, time, choices, shake = 0, boss, speed = 1, buttons = [], earned = 0;
+const n = id => perks.filter(p => p === id).length;
+const cost = u => Math.round(u.cost * Math.pow(.85, n('cheap')));
+const power = e => Math.pow(1.7, e);
+
+let audio;
+function tone(f, to, len, type = 'triangle', vol = .08) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+
+function newRun() { stage = 1; perks = []; earned = 0; baseMax = baseHp = Math.round(500 * (1 + save.base * .15)); battle(); }
+function battle() {
+  boss = stage % 5 === 0;
+  foeMax = foeHp = Math.round(300 * Math.pow(1.22, stage - 1));
+  food = 60; xp = 0; era = 0; foeEra = 0; units = []; shots = []; texts = []; parts = []; bombCd = 10; spawnT = 3; time = 0;
+  state = 'battle';
+  say(180, 150, boss ? '⚠️ 대장 등장!' : `${stage}번째 골목`, '#fff', 28);
+  if (boss) spawn(-1, 2, true);
+}
+const say = (x, y, text, color = '#fff', size = 16) => texts.push({x, y, text, color, size, life: 1.2});
+
+function spawn(side, type, isBoss = false) {
+  const u = UNITS[type], e = side > 0 ? era : foeEra;
+  const scale = side > 0 ? 1 : Math.pow(1.12, stage - 1);
+  const hp = u.hp * power(e) * scale * (side > 0 ? 1 + .25 * n('hp') : 1) * (isBoss ? 6 : 1);
+  const atk = u.atk * power(e) * scale * (side > 0 ? (1 + .25 * n('atk')) * (1 + save.atk * .08) : .9) * (isBoss ? 1.6 : 1);
+  units.push({side, type, e, hp, max: hp, atk, boss: isBoss, x: side > 0 ? LEFT + 14 : RIGHT - 14, lane: Math.random() * 14 - 7, wait: 0, hit: 0, swing: 0});
+}
+function buy(type) {
+  const u = UNITS[type];
+  if (state !== 'battle' || food < cost(u) || units.filter(v => v.side > 0).length >= 25) return;
+  food -= cost(u); spawn(1, type);
+  if (Math.random() < .2 * n('twin')) { spawn(1, type); units[units.length - 1].x -= 9; say(70, 270, '1+1!', '#ffd36b', 20); }
+  tone(400, 600, .08);
+}
+function evolve() {
+  if (state !== 'battle' || xp < ERAS[era].xp) return;
+  xp -= ERAS[era].xp; era++;
+  const add = baseMax * .15; baseHp = Math.min(baseMax, baseHp + add);
+  say(180, 150, `${ERAS[era].name}(으)로 진화!`, '#7dff9b', 28); tone(300, 1200, .5, 'square');
+}
+function bomb() {
+  if (state !== 'battle' || bombCd > 0) return;
+  bombCd = 25 * Math.pow(.75, n('bomb'));
+  const dmg = 45 * power(era) * (1 + .5 * n('bomb'));
+  for (const v of units) if (v.side < 0) { damage(v, dmg); v.x = Math.min(RIGHT - 14, v.x + 18); burst(v.x, GROUND - 10, '#ff6a1a', 8); }
+  shake = .4; tone(160, 40, .5, 'sawtooth', .2);
+}
+function burst(x, y, color, count) {
+  for (let i = 0; i < count; i++) parts.push({x, y, vx: Math.random() * 120 - 60, vy: -Math.random() * 130, life: .6, color});
+}
+function damage(v, amount, fromType) {
+  if (fromType === 1 && v.type === 2) amount *= .4;
+  if (fromType === 3 && v.type === 1) amount *= 2;
+  if (fromType === 0 && v.type === 3) amount *= 2;
+  v.hp -= amount; v.hit = .12;
+}
+
+function update(dt) {
+  for (const t of texts) { t.life -= dt; t.y -= 18 * dt; }
+  for (const p of parts) { p.life -= dt; p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  texts = (texts || []).filter(t => t.life > 0); parts = (parts || []).filter(p => p.life > 0);
+  shake = Math.max(0, shake - dt);
+  if (state !== 'battle') return;
+  time += dt; bombCd -= dt;
+  food = Math.min(200, food + 11 * (1 + .25 * n('food')) * (1 + save.food * .08) * (1 + era * .35) * dt);
+
+  // 적: 시간이 지날수록 강해지고 자주 나온다
+  const nextEra = Math.min(2, Math.floor(time / Math.max(35, 60 - stage * 2)));
+  if (nextEra > foeEra) { foeEra = nextEra; say(290, 210, '적 진화!', '#ff7a5c'); }
+  if ((spawnT -= dt) <= 0) {
+    const pool = stage < 2 ? [0, 0, 1] : stage < 3 ? [0, 0, 1, 2] : [0, 0, 1, 1, 2, 3];
+    if (units.filter(v => v.side < 0).length < 25) spawn(-1, pool[Math.random() * pool.length | 0]);
+    spawnT = Math.max(1.2, 4.2 - stage * .18 - time * .012) * (.7 + Math.random() * .6);
+  }
+
+  for (const v of units) {
+    const u = UNITS[v.type];
+    v.wait -= dt; v.hit -= dt; v.swing -= dt;
+    let target = null, dist = Infinity;
+    for (const o of units) if (o.side !== v.side && o.hp > 0) { const d = (o.x - v.x) * v.side; if (d > -6 && d < dist) { dist = d; target = o; } }
+    const baseDist = v.side > 0 ? RIGHT - v.x : v.x - LEFT;
+    if (target && dist <= u.range + (target.boss ? 10 : 0)) {
+      if (v.wait <= 0) {
+        v.wait = u.cd; v.swing = .15;
+        if (v.type === 1) shots.push({x: v.x, to: target, atk: v.atk, side: v.side, t: 0});
+        else damage(target, v.atk, v.type);
+      }
+    } else if (baseDist <= u.range) {
+      if (v.wait <= 0) {
+        v.wait = u.cd; v.swing = .15;
+        if (v.side > 0) foeHp -= v.atk; else { baseHp -= v.atk; shake = Math.max(shake, .08); }
+        burst(v.side > 0 ? RIGHT : LEFT, GROUND - 20, '#fff', 3);
+      }
+    } else v.x += v.side * u.speed * dt;
+  }
+  for (const s of shots) {
+    s.t += dt * 5;
+    if (s.t >= 1) {
+      damage(s.to, s.atk, 1);
+      if (s.side > 0 && n('splash')) for (const o of units) if (o !== s.to && o.side < 0 && Math.abs(o.x - s.to.x) < 24) damage(o, s.atk * .5 * n('splash'), 1);
+    }
+  }
+  shots = shots.filter(s => s.t < 1);
+  for (const v of units) if (v.hp <= 0) {
+    burst(v.x, GROUND - 14, UNITS[v.type].color, v.boss ? 30 : 7);
+    if (v.side < 0) { const gain = Math.round(UNITS[v.type].cost * .35 * (1 + .4 * n('xp')) * (v.boss ? 5 : 1)); xp += gain; food = Math.min(200, food + UNITS[v.type].cost * .12); }
+    tone(180, 90, .07, 'square', .04);
+  }
+  units = units.filter(v => v.hp > 0);
+
+  if (foeHp <= 0) win(); else if (baseHp <= 0) lose();
+}
+function win() {
+  const candy = 4 + stage + (boss ? 15 : 0);
+  save.candy += candy; earned += candy; save.best = Math.max(save.best, stage); persist();
+  const pool = [...PERKS];
+  choices = Array.from({length: 3}, () => pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  state = 'pick'; since = performance.now(); tone(520, 1040, .4, 'square');
+}
+function pick(p) {
+  perks.push(p.id);
+  if (p.id === 'wall') { baseMax = Math.round(baseMax * 1.4); baseHp = Math.min(baseMax, baseHp + baseMax * .4); }
+  baseHp = Math.min(baseMax, baseHp + baseMax * .2); stage++; battle();
+}
+function lose() { state = 'over'; since = performance.now(); tone(300, 70, .7, 'sawtooth', .15); }
+
+function text(str, x, y, size, color = '#fff', weight = 800, align = 'center') {
+  ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function box(x, y, w, h, color, r = 12) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function line(x1, y1, x2, y2, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function button(x, y, w, h, color, on) { box(x, y + 4, w, h, '#0006'); box(x, y, w, h, color); buttons.push({x, y, w, h, on}); }
+
+// 동글동글한 간식 병사. 적은 차가운 색의 얼음 군단
+function soldier(x, y, type, side, e, big = 1, swing = 0, hit = false) {
+  const t = performance.now() / 90 + x, bob = Math.abs(Math.sin(t / 2)) * 2;
+  ctx.save(); ctx.translate(x, y); ctx.scale(side * big, big);
+  ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(0, 1, 9, 3, 0, 0, 7); ctx.fill();
+  const body = hit ? '#fff' : side > 0 ? UNITS[type].color : ['#8fd3ff', '#b6a8ff', '#9ff0e0', '#7fa8ff'][type];
+  if (type === 3) { // 붕어 탈것
+    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -7 - bob, 14, 8, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-12, -7 - bob); ctx.lineTo(-20, -14 - bob); ctx.lineTo(-20, 0 - bob); ctx.fill(); circle(9, -9 - bob, 1.6, '#222'); ctx.translate(-1, -11);
+  } else { line(-4, -5, -5 + Math.sin(t) * 3, 0, '#3a2418', 3); line(4, -5, 5 - Math.sin(t) * 3, 0, '#3a2418', 3); }
+  const r = type === 2 ? 11 : 8.5;
+  circle(0, -5 - r - bob, r, body); circle(-2, -8 - r - bob, r * .5, '#ffffff45');
+  circle(1, -6 - r - bob, 1.7, '#221'); circle(6, -6 - r - bob, 1.7, '#221');
+  if (side < 0) { line(-1, -10 - r - bob, 3, -8 - r - bob, '#223', 1.6); line(8, -10 - r - bob, 5, -8 - r - bob, '#223', 1.6); }
+  if (e === 1) { ctx.fillStyle = '#d9480f'; ctx.fillRect(-r + 1, -5 - r * 2 - bob, r * 2 - 2, 4); }
+  if (e === 2) { ctx.strokeStyle = '#bff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -5 - r - bob, r + 3, 0, 7); ctx.stroke(); line(0, -8 - r * 2 - bob, 0, -13 - r * 2 - bob, '#bff', 1.5); circle(0, -14 - r * 2 - bob, 2, '#ff5ac8'); }
+  const lunge = swing > 0 ? 6 : 0, blade = e === 2 ? '#7ff' : '#c9d0da';
+  if (type === 0 || type === 3) { line(5 + lunge, -9 - bob, 18 + lunge, -16 - bob, '#8a5a2b', 2.5); circle(17 + lunge, -15.5 - bob, 3.2, e === 2 ? '#7ff' : '#f4e1b0'); circle(21 + lunge, -18 - bob, 3, e === 2 ? '#7ff' : '#e8a25c'); }
+  if (type === 1) { ctx.strokeStyle = e === 2 ? '#7ff' : '#8a5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(7 + lunge / 2, -12 - bob, 9, -1.3, 1.3); ctx.stroke(); }
+  if (type === 2) { box(6 + lunge, -23 - bob, 7, 21, blade, 3); circle(9.5 + lunge, -12 - bob, 2, '#e8502e'); }
+  ctx.restore();
+}
+function shop(x, side, e, hp, max) {
+  const c = side > 0 ? ['#e8502e', '#d6336c', '#4c6ef5'][e] : ['#2b7bbd', '#5f3dc4', '#155e75'][foeEra];
+  box(x - 26, GROUND - 56, 52, 58, side > 0 ? '#8a5a2b' : '#4a6b8a', 6);
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 34, GROUND - 54); ctx.lineTo(x, GROUND - 86 - e * 6); ctx.lineTo(x + 34, GROUND - 54); ctx.fill();
+  for (let i = -3; i <= 3; i++) circle(x + i * 9, GROUND - 53, 5, i % 2 ? '#fff' : c);
+  text(side > 0 ? ['🍢', '🏮', '🛸'][e] : '⛄', x, GROUND - 26, 26);
+  box(x - 30, GROUND - 106 - e * 6, 60, 9, '#0009', 4); box(x - 29, GROUND - 105 - e * 6, 58 * Math.max(0, hp / max), 7, side > 0 ? '#4ddf7a' : '#ff5a4a', 3);
+  text(Math.max(0, Math.ceil(hp)), x, GROUND - 116 - e * 6, 11);
+}
+function wrap(y, items, on) {
+  items.forEach((it, i) => {
+    button(30, y + i * 74, 300, 64, '#2b375e', () => on(it, i));
+    text(it.name, 180, y + 22 + i * 74, 19, '#ffd36b'); text(it.desc, 180, y + 45 + i * 74, 14, '#dfe5ff', 600);
+  });
+}
+
+function draw() {
+  buttons = [];
+  ctx.save();
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND), e = state === 'title' ? 0 : era;
+  sky.addColorStop(0, ERAS[e].sky[0]); sky.addColorStop(1, ERAS[e].sky[1]);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake * 14, (Math.random() - .5) * shake * 14);
+  for (let i = 0; i < 7; i++) { const h = 40 + (i * 37) % 55; box(i * 56 - 8, GROUND - h, 46, h, '#00000025', 4); for (let j = 0; j < 4; j++) box(i * 56 + (j % 2) * 16, GROUND - h + 8 + (j >> 1) * 14, 8, 7, e ? '#ffd36b90' : '#ffffff70', 1); }
+  ctx.fillStyle = '#c9a27a'; ctx.fillRect(-10, GROUND, W + 20, 34); ctx.fillStyle = '#4a3626'; ctx.fillRect(-10, GROUND + 34, W + 20, H);
+
+  if (state === 'title') {
+    text('간식 대전', 180, 90, 50, '#fff'); text('따끈한 간식 군단 vs 얼음 군단', 180, 132, 16, '#3a2418');
+    [0, 1, 2, 3].forEach(i => soldier(50 + i * 40, GROUND + 14, i, 1, 0, 1.5));
+    soldier(280, GROUND + 14, 2, -1, 0, 1.8); soldier(322, GROUND + 14, 0, -1, 0, 1.5);
+    text(`최고 ${save.best}골목 · 🍬 ${save.candy}`, 180, 378, 16);
+    SHOP.forEach((s, i) => {
+      const can = save.candy >= price(s.id);
+      button(30, 396 + i * 52, 300, 44, can ? '#2b375e' : '#3b3b44', () => { if (save.candy >= price(s.id)) { save.candy -= price(s.id); save[s.id]++; persist(); tone(600, 1200, .2); } });
+      text(`${s.name} Lv.${save[s.id]}`, 44, 411 + i * 52, 15, '#ffd36b', 800, 'left'); text(s.desc, 44, 429 + i * 52, 11, '#dfe5ff', 600, 'left'); text(`🍬 ${price(s.id)}`, 316, 418 + i * 52, 14, '#fff', 800, 'right');
+    });
+    button(60, 566, 240, 58, '#ff922b', newRun); text('장사 시작!', 180, 595, 24, '#3a2100');
+    ctx.restore(); return;
+  }
+
+  shop(LEFT, 1, era, baseHp, baseMax); shop(RIGHT, -1, foeEra, foeHp, foeMax);
+  for (const v of [...units].sort((a, b) => a.lane - b.lane)) {
+    const y = GROUND + 14 + v.lane, big = v.boss ? 2.3 : 1.15;
+    soldier(v.x, y, v.type, v.side, v.e, big, v.swing, v.hit > 0);
+    if (v.hp < v.max) { box(v.x - 9, y - 32 * big, 18, 3, '#0008', 1); box(v.x - 9, y - 32 * big, 18 * v.hp / v.max, 3, v.side > 0 ? '#4ddf7a' : '#ff5a4a', 1); }
+  }
+  for (const s of shots) { const x = s.x + (s.to.x - s.x) * s.t, y = GROUND - 4 - Math.sin(Math.PI * s.t) * 26; circle(x, y, 3, s.side > 0 ? '#ffd36b' : '#bfe9ff'); }
+  for (const p of parts) circle(p.x, p.y, 3, p.color);
+  for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life * 2); text(t.text, t.x, t.y, t.size, t.color, 900); ctx.globalAlpha = 1; }
+
+  box(8, 8, 344, 34, '#0008');
+  text(`${stage}골목 · ${ERAS[era].name}`, 20, 25, 14, '#fff', 800, 'left');
+  button(286, 12, 58, 26, speed > 1 ? '#ff922b' : '#555c70', () => speed = speed > 1 ? 1 : 2); text(`▶ x${speed}`, 315, 25, 13);
+
+  // 조작판
+  box(10, 374, 210, 26, '#0007', 8); box(12, 376, 206 * food / 200, 22, '#ffb347', 7); text(`🍚 재료 ${Math.floor(food)}`, 115, 387, 13);
+  const ready = xp >= ERAS[era].xp;
+  button(228, 372, 122, 30, ready ? '#2f9e44' : '#3b3b44', evolve);
+  text(era === 2 ? '최종 진화' : ready ? '⬆ 진화하기!' : `진화 ${Math.floor(xp)}/${ERAS[era].xp}`, 289, 387, 13);
+  UNITS.forEach((u, i) => {
+    const x = 10 + i * 86, can = food >= cost(u);
+    button(x, 414, 80, 118, can ? '#2b375e' : '#33333c', () => buy(i));
+    soldier(x + 36, 462, i, 1, era, 1.6);
+    text(u.name, x + 40, 480, 13); text(u.tip, x + 40, 497, 10, '#aab6e0', 600);
+    text(`🍚 ${cost(u)}`, x + 40, 517, 14, can ? '#ffd36b' : '#888');
+  });
+  const b = bombCd <= 0;
+  button(10, 548, 340, 50, b ? '#d9480f' : '#3b3b44', bomb);
+  text(b ? '🍲 국물 폭탄 터뜨리기!' : `🍲 국물 끓이는 중 ${Math.ceil(bombCd)}초`, 180, 573, 17);
+  text(perks.length ? '특기: ' + [...new Set(perks)].map(id => PERKS.find(p => p.id === id).name + (n(id) > 1 ? ` x${n(id)}` : '')).join(', ') : '버튼을 눌러 병사를 보내세요', 180, 620, 11, '#e9d8c4', 600);
+
+  if (state === 'pick' || state === 'over') {
+    buttons = [];
+    ctx.fillStyle = '#10162bee'; ctx.fillRect(-10, -10, W + 20, H + 20);
+    if (state === 'pick') {
+      text('승리! 🎉', 180, 110, 40, '#ffd36b'); text('특기를 하나 고르세요', 180, 158, 18);
+      wrap(200, choices, c => { if (performance.now() - since > 500) pick(c); });
+    } else {
+      text('가게 문 닫음...', 180, 170, 34, '#ff7a5c');
+      text(`${stage}골목에서 쓰러졌습니다`, 180, 240, 20); text(`이번에 모은 🍬 ${earned}`, 180, 280, 22, '#ffd36b');
+      text('별사탕으로 가게를 키워 다시 도전!', 180, 322, 15, '#dfe5ff', 600);
+      button(60, 400, 240, 62, '#ff922b', () => { if (performance.now() - since > 700) state = 'title'; }); text('돌아가기', 180, 431, 22, '#3a2100');
+    }
+  }
+  ctx.restore();
+}
+
+let since = 0;
+cv.addEventListener('pointerdown', e => {
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  const hit = [...buttons].reverse().find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  if (hit) hit.on();
+});
+
+let last = performance.now();
+perks = []; texts = []; parts = []; units = []; shots = [];
+(function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, .05); last = now;
+  for (let i = 0; i < speed; i++) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+})(last);
+</script>
+</body>
+</html>
