@@ -13,11 +13,26 @@
   .stat{flex:1;background:#2b375e;border-radius:14px;padding:8px;text-align:center}
   .stat small{display:block;font-size:12px;opacity:.7}
   .stat b{font-size:22px;font-variant-numeric:tabular-nums}
-  #msg{height:44px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#ffd36b}
+  #guests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .guest{position:relative;background:#f4e7d3;color:#3a2100;border-radius:14px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;overflow:hidden}
+  .guest.empty{background:#2b375e;color:#fff6}
+  .guest span{font-size:22px;line-height:1.2}
+  .guest i{position:absolute;left:0;bottom:0;height:6px;background:#3fbf6a}
+  .guest.hurry i{background:#e8502e}
+  #fills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .fill{border:3px solid transparent;border-radius:14px;background:#2b375e;color:#fff;font:inherit;font-weight:800;padding:10px 0;cursor:pointer;touch-action:manipulation}
+  .fill[aria-pressed=true]{border-color:#ffb347;background:#4a3b2c}
+  .tag{position:absolute;top:6px;left:9px;font-size:18px;display:none}
+  .slot.on .tag{display:block}
+  #shop{display:flex;flex-direction:column;gap:6px;width:100%;max-width:320px}
+  .item{display:flex;justify-content:space-between;gap:8px;border:0;border-radius:12px;padding:10px 12px;background:#2b375e;color:#fff;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+  .item:disabled{opacity:.5;cursor:default}
+  #msg{height:36px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#ffd36b}
   #pan{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:10px;background:#3a3f4a;border:6px solid #565d6b;border-radius:26px;padding:12px;transition:box-shadow .3s}
   #pan.fever{box-shadow:0 0 28px 8px #ff9d2e;border-color:#ffb347}
   .slot{position:relative;border:0;border-radius:18px;background:#2d313a;color:#fff;font:inherit;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;min-height:0}
-  .cake{width:min(78%,110px);aspect-ratio:1;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:30px;box-shadow:inset 0 -7px 0 #0002,0 5px 10px #0006}
+  .slot{container-type:size}
+  .cake{width:min(70cqw,68cqh,110px);aspect-ratio:1;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:30px;box-shadow:inset 0 -7px 0 #0002,0 5px 10px #0006}
   .slot.on .cake{display:flex}
   .slot.ready .cake{animation:wobble .35s infinite alternate}
   .hint{font-size:14px;opacity:.45}
@@ -28,10 +43,10 @@
   .pop{position:absolute;top:30%;font-weight:900;font-size:22px;pointer-events:none;animation:pop .8s forwards;text-shadow:0 2px 4px #000;white-space:nowrap}
   @keyframes wobble{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
   @keyframes pop{to{transform:translateY(-40px);opacity:0}}
-  #cover{position:absolute;inset:0;background:#141b32f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;z-index:5}
+  #cover{position:absolute;inset:0;background:#141b32f2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center;padding:20px;z-index:5;overflow-y:auto}
   #cover[hidden]{display:none}
-  h1{font-size:44px}
-  #cover p{line-height:1.7;white-space:pre-line}
+  h1{font-size:38px}
+  #cover p{line-height:1.6;white-space:pre-line}
   .btn{border:0;border-radius:999px;padding:15px 40px;font:800 20px inherit;font-family:inherit;background:#ffb347;color:#3a2100;cursor:pointer;min-width:220px}
   .btn.sub{background:#2b375e;color:#fff}
   @media (prefers-reduced-motion:reduce){.slot.ready .cake{animation:none}}
@@ -44,18 +59,20 @@
     <div class="stat"><small>남은 시간</small><b id="time">60</b></div>
     <div class="stat"><small>최고</small><b id="best">0</b></div>
   </header>
+  <div id="guests"></div>
   <div id="msg" aria-live="polite"></div>
   <div id="pan"></div>
+  <div id="fills"></div>
   <div id="cover">
     <h1 id="title">🥞 호떡 장인</h1>
-    <p id="desc">빈 자리를 눌러 반죽 올리기
-노릇해지면 눌러서 뒤집기
-한 번 더 노릇해지면 눌러서 팔기
-
-초록 막대일 때 누르면 완벽!
+    <p id="desc">속재료를 고르고 빈 자리에 반죽 올리기
+노릇하면 뒤집고, 한 번 더 노릇하면 팔기
+손님 주문을 채우면 보너스와 시간 +2초
 완벽 5번 연속이면 🔥피버 타임</p>
     <button class="btn" id="start">장사 시작</button>
     <button class="btn sub" id="share" hidden>점수 자랑하기</button>
+    <p id="wallet"></p>
+    <div id="shop"></div>
   </div>
 </div>
 <script>
@@ -68,12 +85,99 @@ const KEY = 'hotteok.best';
 let best = 0;
 try { best = Number(localStorage.getItem(KEY)) || 0; } catch {}
 let score, left, combo, streak, feverLeft, running = false, last = 0;
+let filling = 0, bonusTime = 0, notice = '', noticeLeft = 0;
+
+const FILLS = [{icon: '🍯', name: '꿀'}, {icon: '🌰', name: '씨앗'}, {icon: '🧀', name: '치즈'}];
+const FACES = ['👵', '👦', '👩', '👨', '🧒', '👴', '🐶', '⛄'];
+const ITEMS = [
+  {id: 'pan', name: '🍳 두꺼운 불판', desc: '타기까지 여유 +0.4초'},
+  {id: 'heater', name: '♨️ 손님 난로', desc: '손님 대기 +4초'},
+  {id: 'sign', name: '🪧 새 간판', desc: '점수 +10%'},
+];
+const PRICES = [100, 300, 800], SAVE = 'hotteok.shop';
+let save = {coins: 0, pan: 0, heater: 0, sign: 0};
+try {
+  const d = JSON.parse(localStorage.getItem(SAVE)) || {};
+  for (const k in save) if (Number.isFinite(d[k])) save[k] = d[k];
+} catch {}
+const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch {} };
+const burnAt = () => BURN + save.pan * .4;
+
+const fillButtons = FILLS.map((f, i) => {
+  const b = document.createElement('button');
+  b.className = 'fill';
+  b.textContent = `${f.icon} ${f.name}`;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); choose(i); });
+  b.addEventListener('click', () => choose(i));
+  $('fills').append(b);
+  return b;
+});
+function choose(i) {
+  filling = i;
+  fillButtons.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+}
+choose(0);
+
+const guests = Array.from({length: 3}, () => {
+  const el = document.createElement('div');
+  el.className = 'guest empty';
+  $('guests').append(el);
+  return {el, want: null, wait: 0};
+});
+
+function arrive(g) {
+  const elapsed = DURATION + bonusTime - left;
+  g.want = Math.floor(Math.random() * FILLS.length);
+  g.qty = 1 + Math.floor(Math.random() * (elapsed < 15 ? 1 : elapsed < 35 ? 2 : 3));
+  g.size = g.qty;
+  g.max = g.wait = 20 + g.qty * 3 + save.heater * 4;
+  g.face = FACES[Math.floor(Math.random() * FACES.length)];
+  drawGuest(g);
+}
+function drawGuest(g) {
+  g.el.classList.toggle('empty', g.want === null);
+  if (g.want === null) { g.el.textContent = '...'; return; }
+  g.el.innerHTML = `<span>${g.face}</span>${FILLS[g.want].icon} × ${g.qty}<i></i>`;
+}
+function leave(g, delay) { g.want = null; g.wait = delay; drawGuest(g); }
+function say(text) { notice = text; noticeLeft = 1.6; }
+
+// 가장 오래 기다린 손님부터 건넨다
+function deliver(kind) {
+  const g = guests.filter(g => g.want === kind).sort((a, b) => a.wait - b.wait)[0];
+  if (!g) return 0;
+  if (--g.qty > 0) { drawGuest(g); return 50; }
+  const extra = Math.min(2, 30 - bonusTime);
+  bonusTime += extra; left += extra;
+  say(extra ? `${g.face} 주문 완성! +${extra}초` : `${g.face} 주문 완성!`);
+  const bonus = g.size * 150;
+  leave(g, 1.2);
+  beep(1320, .18, 'sine');
+  return bonus;
+}
+
+function shop() {
+  $('wallet').textContent = `🪙 ${save.coins.toLocaleString()} 코인`;
+  $('shop').replaceChildren(...ITEMS.map(it => {
+    const lv = save[it.id], price = PRICES[lv];
+    const b = document.createElement('button');
+    b.className = 'item';
+    b.innerHTML = `<span><b>${it.name}</b> Lv.${lv}<br><small>${it.desc}</small></span><b>${price ? `🪙 ${price}` : '최대'}</b>`;
+    b.disabled = !price || save.coins < price;
+    b.addEventListener('click', () => {
+      if (!price || save.coins < price || save[it.id] !== lv) return;
+      save.coins -= price; save[it.id]++;
+      persist(); shop(); beep(880, .15);
+    });
+    return b;
+  }));
+}
 
 const slots = Array.from({length: 6}, (_, i) => {
   const el = document.createElement('button');
   el.className = 'slot';
   el.setAttribute('aria-label', `불판 ${i + 1}번 자리`);
-  el.innerHTML = '<span class="hint">+ 반죽</span><span class="cake"></span><span class="bar"><i></i></span>';
+  el.innerHTML = '<span class="hint">+ 반죽</span><span class="tag"></span><span class="cake"></span><span class="bar"><i></i></span>';
   $('pan').append(el);
   const s = {el, cake: el.querySelector('.cake'), fill: el.querySelector('i'), on: false, t: 0, side: 1, firstPerfect: false};
   el.addEventListener('pointerdown', e => { e.preventDefault(); tap(s); });
@@ -104,7 +208,8 @@ function clear(s) { s.on = false; s.el.classList.remove('on', 'ready'); }
 function tap(s) {
   if (!running) return;
   if (!s.on) {
-    Object.assign(s, {on: true, t: 0, side: 1, firstPerfect: false});
+    Object.assign(s, {on: true, t: 0, side: 1, firstPerfect: false, kind: filling});
+    s.el.querySelector('.tag').textContent = FILLS[filling].icon;
     s.el.classList.add('on');
     paint(s); beep(220, .06);
     return;
@@ -123,8 +228,8 @@ function tap(s) {
   }
   const both = perfect && s.firstPerfect;
   combo = perfect ? combo + 1 : 0;
-  const gain = Math.round((both ? 300 : perfect || s.firstPerfect ? 180 : 100)
-    * (1 + Math.min(combo, 10) * .1) * (feverLeft ? 2 : 1));
+  const base = (both ? 300 : perfect || s.firstPerfect ? 180 : 100) * (1 + Math.min(combo, 10) * .1);
+  const gain = Math.round((base + deliver(s.kind)) * (feverLeft ? 2 : 1) * (1 + save.sign * .1));
   score += gain;
   pop(s, `${both ? '꿀호떡! ' : ''}+${gain}`, both ? '#ffd36b' : '#fff');
   beep(both ? 990 : 780, .14);
@@ -133,13 +238,13 @@ function tap(s) {
 }
 
 function paint(s) {
-  const k = Math.min(s.t / BURN, 1);
+  const burn = burnAt(), k = Math.min(s.t / burn, 1);
   // 반죽색 → 황금색 → 탄색
-  const light = s.t < OVER ? 86 - 36 * (s.t / OVER) : 50 - 28 * ((s.t - OVER) / (BURN - OVER));
+  const light = s.t < OVER ? 86 - 36 * (s.t / OVER) : 50 - 28 * ((s.t - OVER) / (burn - OVER));
   s.cake.style.background = `hsl(${40 - 12 * k} 75% ${Math.max(light, 18)}%)`;
   const ready = s.t >= GOOD;
   s.el.classList.toggle('ready', ready);
-  s.cake.textContent = !ready ? (s.side === 2 ? '🍯' : '') : (s.side === 1 ? '🔄' : '✨');
+  s.cake.textContent = !ready ? (s.side === 2 ? FILLS[s.kind].icon : '') : (s.side === 1 ? '🔄' : '✨');
   s.fill.style.width = `${k * 100}%`;
   s.fill.style.background = s.t < GOOD ? '#9fc4ff' : s.t < PERFECT ? '#ffd36b' : s.t < OVER ? '#4dff7c' : '#ff6b4a';
 }
@@ -151,13 +256,21 @@ function tick(now) {
   left -= dt;
   feverLeft = Math.max(0, feverLeft - dt);
   // 시간이 지날수록 불이 세진다
-  const heat = 1 + (DURATION - left) / DURATION * .7;
+  const heat = 1 + Math.min(1, (DURATION + bonusTime - left) / DURATION) * .7;
   for (const s of slots) {
     if (!s.on) continue;
     s.t += dt * heat;
-    if (s.t >= BURN) { pop(s, '탔다!', '#ff6b4a'); beep(110, .25, 'sawtooth'); combo = streak = 0; score = Math.max(0, score - 50); clear(s); }
+    if (s.t >= burnAt()) { pop(s, '탔다!', '#ff6b4a'); beep(110, .25, 'sawtooth'); combo = streak = 0; score = Math.max(0, score - 50); clear(s); }
     else paint(s);
   }
+  for (const g of guests) {
+    g.wait -= dt;
+    if (g.want === null) { if (g.wait <= 0) arrive(g); continue; }
+    if (g.wait <= 0) { say(`${g.face} 손님이 그냥 갔어요`); combo = streak = 0; beep(160, .2, 'square'); leave(g, 2); continue; }
+    g.el.lastElementChild.style.width = `${g.wait / g.max * 100}%`;
+    g.el.classList.toggle('hurry', g.wait < 7);
+  }
+  noticeLeft -= dt;
   hud();
   if (left <= 0) return end();
   requestAnimationFrame(tick);
@@ -168,13 +281,16 @@ function hud() {
   $('time').textContent = Math.max(0, Math.ceil(left));
   $('best').textContent = best.toLocaleString();
   $('pan').classList.toggle('fever', feverLeft > 0);
-  $('msg').textContent = feverLeft > 0 ? `🔥 피버 타임! 점수 2배 ${Math.ceil(feverLeft)}초` : combo > 1 ? `${combo} 콤보!` : '';
+  $('msg').textContent = feverLeft > 0 ? `🔥 피버 타임! 점수 2배 ${Math.ceil(feverLeft)}초` : noticeLeft > 0 ? notice : combo > 1 ? `${combo} 콤보!` : '';
 }
 
 function start() {
   try { audio ||= new AudioContext(); audio.resume(); } catch {}
   score = combo = streak = feverLeft = 0; left = DURATION;
+  bonusTime = noticeLeft = 0;
   slots.forEach(clear);
+  // 첫 손님은 바로, 나머지는 차례로 온다
+  guests.forEach((g, i) => leave(g, i * 4));
   $('cover').hidden = true;
   running = true; last = performance.now();
   hud();
@@ -186,9 +302,11 @@ function end() {
   const record = score > best;
   if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
   hud();
-  const rank = score >= 8000 ? '전설의 호떡 장인' : score >= 5000 ? '시장 명물 사장님' : score >= 2500 ? '어엿한 호떡집' : '수습생';
+  const rank = score >= 30000 ? '전설의 호떡 장인' : score >= 15000 ? '시장 명물 사장님' : score >= 6000 ? '어엿한 호떡집' : '수습생';
   $('title').textContent = record ? '🎉 신기록!' : '장사 끝!';
-  $('desc').textContent = `${score.toLocaleString()}점\n오늘의 칭호: ${rank}`;
+  const coins = Math.floor(score / 200);
+  save.coins += coins; persist(); shop();
+  $('desc').textContent = `${score.toLocaleString()}점 · 🪙 +${coins}\n오늘의 칭호: ${rank}`;
   $('start').textContent = '한 판 더';
   $('share').hidden = false;
   $('share').textContent = '점수 자랑하기';
@@ -207,6 +325,7 @@ $('share').addEventListener('click', async () => {
   } catch {}
 });
 $('best').textContent = best.toLocaleString();
+shop();
 </script>
 </body>
 </html>
