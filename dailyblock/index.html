@@ -80,7 +80,7 @@ const persist = () => { if (game && !game.practice) store('starblock.today', gam
 
 let audio;
 function tone(f, to, len, type = 'triangle', vol = .1, delay = 0) {
-  if (!audio) return;
+  if (!audio || record.mute) return;
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
@@ -94,6 +94,7 @@ function place(slot, y, x) {
   if (state !== 'play' || game.over || !p || !fits(p, y, x)) return false;
   for (const [r, c] of p.cells) game.board[y + r][x + c] = {color: p.color, star: false};
   game.score += p.cells.length * 10;
+  if (!record.seen) { record.seen = true; store('starblock.record', record); }
   const rows = [...Array(N).keys()].filter(i => game.board[i].every(Boolean));
   const cols = [...Array(N).keys()].filter(i => game.board.every(row => row[i]));
   const count = rows.length + cols.length;
@@ -136,6 +137,11 @@ function finish() {
     record.streak = record.last === yesterday ? record.streak + 1 : 1;
     record.last = game.date;
   }
+  if (record.best && game.score > record.best) {
+    game.newBest = true;
+    for (let i = 0; i < 90; i++) parts.push({x: Math.random() * W, y: -Math.random() * 200, vx: Math.random() * 80 - 40, vy: Math.random() * 100, life: 1.5 + Math.random(), color: COLORS[i % 6], size: 5 + Math.random() * 5});
+    [520, 660, 780, 1040].forEach((f, i) => tone(f, f * 1.02, .22, 'square', .06, .5 + i * .11));
+  }
   record.best = Math.max(record.best, game.score);
   record.bestStreak = Math.max(record.bestStreak, record.streak);
   record.days[game.date] = {score: game.score, stars: game.stars};
@@ -148,7 +154,7 @@ function start(practice) {
   persist();
 }
 
-const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${game.score.toLocaleString()}점 · 별 ${game.stars}/${STARS} · 최고 ${game.maxCombo}콤보\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!`;
+const shareText = () => `⭐ 오늘의 별블록 ${game.date}\n${titleOf(game)}\n${game.score.toLocaleString()}점 · 별 ${game.stars}/${STARS} · 최고 ${game.maxCombo}콤보\n${game.board.map(row => row.map(c => !c ? '⬛' : c.star ? '⭐' : '🟦').join('')).join('\n')}\n같은 판으로 도전해 봐!`;
 
 function text(str, x, y, size, color = '#fff', weight = 800) {
   ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
@@ -187,7 +193,8 @@ function card() {
   text(`${game.score.toLocaleString()}점`, 180, 106, 44);
   text(`별 ${game.stars}/${STARS} · ${game.lines}줄 · 최고 ${game.maxCombo}콤보`, 180, 142, 15, '#cdd3f0');
   board(game, 68, 168, 28);
-  text(game.stars === STARS ? '🌟 오늘의 별 완파!' : '같은 판으로 도전해 봐!', 180, 420, 20, '#7dff9b');
+  text(titleOf(game), 180, 410, 22, '#ffe066');
+  text('같은 판으로 도전해 봐!', 180, 436, 14, '#7dff9b');
   ctx = keep;
   return c;
 }
@@ -219,10 +226,15 @@ async function copyText() {
   catch { say('복사가 안 돼요. 카드를 저장해 주세요'); }
 }
 
+// 칭호는 이번 판의 실제 기록으로만 정한다
+const titleOf = g => g.stars === STARS && g.maxCombo >= 3 ? '👑 별의 지배자' : g.stars === STARS ? '🌟 별 완파자' : g.stars >= 4 ? '🏹 별 사냥꾼' : g.maxCombo >= 3 ? '⚡ 콤보 장인' : g.lines >= 10 ? '🧹 줄 정리 달인' : '🌱 새싹 도전자';
+const muteButton = () => button(310, 8, 38, 30, '#2f3866', record.mute ? '🔇' : '🔊', '#fff', () => { record.mute = !record.mute; store('starblock.record', record); }, 16);
+
 function draw() {
   buttons = [];
   ctx.fillStyle = '#161b33'; ctx.fillRect(0, 0, W, H);
   if (state === 'home') {
+    muteButton();
     const g = official(), streak = record.last === today() || record.last === new Date(Date.parse(today()) - 864e5).toISOString().slice(0, 10) ? record.streak : 0;
     text('⭐', 180, 90, 64); text('오늘의 별블록', 180, 162, 38, '#ffd36b');
     text(today(), 180, 204, 16, '#cdd3f0');
@@ -246,6 +258,7 @@ function draw() {
     return;
   }
   if (state === 'play') {
+    muteButton();
     text(game.practice ? '연습 판' : `${game.date} 도전`, 180, 22, 14, game.practice ? '#8fd3ff' : '#ffd36b');
     text(game.score.toLocaleString(), 180, 56, 38);
     text(`⭐ ${game.stars}/${STARS}`, 300, 58, 18); button(12, 40, 62, 34, '#2f3866', '‹ 홈', '#fff', () => { state = 'home'; }, 14);
@@ -277,6 +290,12 @@ function draw() {
       ctx.globalAlpha = 1;
     });
     text('블록을 끌어다 놓으세요', 180, 616, 13, '#8890b8', 600);
+    // 처음 하는 사람에게는 손가락으로 끄는 방법을 보여 준다
+    if (!record.seen && !drag) {
+      const k = (performance.now() / 1400) % 1;
+      box(40, 448, 280, 36, '#000c', 18); text('블록을 위로 끌어서 판에 놓아요', 180, 467, 15, '#ffe066');
+      ctx.globalAlpha = 1 - Math.max(0, k - .7) * 3; text('👆', 70 + k * 100, 566 - k * 230, 40); ctx.globalAlpha = 1;
+    }
     ctx.restore();
     for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life * 2); box(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size, q.color, 2); }
     for (const q of pops) { ctx.globalAlpha = Math.min(1, q.t * 2); text(q.text, Math.max(70, Math.min(290, q.x)), q.y - (1.4 - q.t) * 34, 26, '#ffe066', 900); }
@@ -288,7 +307,10 @@ function draw() {
   text(`${game.score.toLocaleString()}점`, 180, 86, 46);
   text(`별 ${game.stars}/${STARS} · ${game.lines}줄 · 최고 ${game.maxCombo}콤보`, 180, 128, 16, '#cdd3f0');
   board(game, 68, 156, 28);
-  if (!game.practice) text(`🔥 ${record.streak}일 연속 · 내일 새 판이 열려요`, 180, 406, 15, '#7dff9b');
+  text(game.newBest ? `🎉 신기록! · ${titleOf(game)}` : titleOf(game), 180, 399, 17, '#ffe066');
+  if (!game.practice) text(`🔥 ${record.streak}일 연속 · 내일 새 판이 열려요`, 180, 420, 13, '#7dff9b');
+  for (const q of parts) { ctx.globalAlpha = Math.min(1, q.life); box(q.x, q.y, q.size, q.size, q.color, 2); }
+  ctx.globalAlpha = 1;
   button(40, 434, 280, 56, '#ffb347', '📸 인증 카드 공유·저장', '#3a2100', shareImage);
   button(40, 504, 280, 48, '#2f3866', '글자로 복사하기', '#fff', copyText, 16);
   button(40, 566, 134, 46, '#2f3866', '홈', '#fff', () => { state = 'home'; }, 16);
