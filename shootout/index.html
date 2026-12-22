@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<title>끝장 승부차기</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{overflow:hidden;background:#0b1526;user-select:none;-webkit-user-select:none}
+  body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh}
+  canvas{touch-action:none;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="끝장 승부차기 게임"></canvas>
+<script>
+'use strict';
+const W = 360, H = 640, SPOT = {x: 180, y: 510}, GOAL = {l: 40, r: 320, t: 170, b: 310}, HOME = {x: 180, y: 265};
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function resize() {
+  const k = Math.min(innerWidth / W, innerHeight / H), d = window.devicePixelRatio || 1;
+  cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
+  cv.width = W * k * d; cv.height = H * k * d;
+  ctx.setTransform(k * d, 0, 0, k * d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// skill: 상대 골키퍼가 읽을 확률, flight: 상대 슛이 날아오는 시간, feint: 몸짓 속임 확률
+const TEAMS = [
+  {round: '8강', name: '구름 FC', color: '#8fb8de', skill: .35, flight: .9, feint: 0},
+  {round: '4강', name: '파도 유나이티드', color: '#2fb5a8', skill: .5, flight: .75, feint: .2},
+  {round: '결승', name: '번개 시티', color: '#f2c230', skill: .65, flight: .62, feint: .4},
+];
+const KEY = 'shootout.cups';
+let cups = 0;
+try { cups = Number(localStorage.getItem(KEY)) || 0; } catch {}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+let state = 'title', stage = 0, mine = [], theirs = [], shot = null, keeper, dive = null, plan = null;
+let timer = 0, path = null, banner = '', bannerColor = '#fff', shake = 0, parts = [], won = false, since = 0;
+
+let audio;
+function tone(f, to, len, type = 'triangle', vol = .15, delay = 0) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+const cheer = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .22, 'square', .07, i * .09));
+const groan = () => tone(300, 90, .45, 'sawtooth', .12);
+const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
+
+function go(next) { state = next; since = performance.now(); }
+function newMatch() { mine = []; theirs = []; go('intro'); }
+function toKick() { shot = dive = path = null; keeper = {...HOME}; banner = ''; go('aim'); }
+function toKeep() {
+  shot = dive = path = null; keeper = {...HOME}; banner = '';
+  const team = TEAMS[stage];
+  const target = {x: rand(GOAL.l + 22, GOAL.r - 22), y: rand(GOAL.t + 20, GOAL.b - 18)};
+  const side = Math.sign(target.x - 180) || 1;
+  plan = {target, lean: Math.random() < team.feint ? -side : side, bend: stage ? rand(-25, 25) * stage : 0};
+  timer = rand(1.1, 2);
+  go('runup');
+}
+
+// 공의 위치: u는 0(발끝)에서 1(도착)까지
+function ballAt(s, u) {
+  return {x: lerp(SPOT.x, s.target.x, u) + s.bend * Math.sin(Math.PI * u), y: lerp(SPOT.y, s.target.y, u) - 30 * Math.sin(Math.PI * u)};
+}
+
+function kick(target, bend, speed) {
+  if (state !== 'aim') return;
+  target = {...target};
+  // 너무 세게 차면 뜨고 흔들린다
+  if (speed > 2.4) { target.y -= (speed - 2.4) * 70; target.x += rand(-1, 1) * (speed - 2.4) * 40; }
+  shot = {target, bend, u: 0, T: clamp(.9 - (speed - .5) * .24, .45, 1)};
+  // 골키퍼는 처음 날아가는 방향만 보고 몸을 던진다. 감아차기에 속는 이유
+  const early = ballAt(shot, .3);
+  const read = Math.random() < TEAMS[stage].skill;
+  const guess = read
+    ? {x: SPOT.x + (early.x - SPOT.x) / .3 + rand(-45, 45), y: SPOT.y + (early.y + 30 * Math.sin(Math.PI * .3) - SPOT.y) / .3 + rand(-35, 35)}
+    : {x: [80, 180, 280][Math.random() * 3 | 0], y: rand(GOAL.t + 25, GOAL.b - 20)};
+  dive = {x: clamp(guess.x, GOAL.l + 20, GOAL.r - 20), y: clamp(guess.y, GOAL.t + 20, GOAL.b - 20), wait: .12};
+  tone(160, 60, .12, 'square', .3); buzz(20);
+  go('fly');
+}
+
+// 막기: 골대 안 원하는 곳을 누르면 몸을 던진다. 한 번만 가능
+function save(x, y) {
+  if (dive || (state !== 'runup' && state !== 'incoming')) return;
+  dive = {x: clamp(x, GOAL.l + 15, GOAL.r - 15), y: clamp(y, GOAL.t + 15, GOAL.b - 10), wait: 0};
+  // 차기 전에 미리 뛰면 키커가 보고 반대로 찬다
+  if (state === 'runup' && timer > .15 && Math.random() < .75) {
+    const t = plan.target, side = dive.x < 180 ? 1 : -1;
+    t.x = 180 + side * rand(60, 115); plan.lean = side;
+  }
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 40; i++) {
+    const a = rand(0, 7), v = rand(60, 330);
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: rand(.5, 1.1), color: i % 3 ? color : '#fff'});
+  }
+}
+
+function result(ours) {
+  const t = shot.target;
+  const inside = t.x > GOAL.l + 7 && t.x < GOAL.r - 7 && t.y > GOAL.t + 7 && t.y <= GOAL.b;
+  const post = !inside && t.x > GOAL.l - 9 && t.x < GOAL.r + 9 && t.y > GOAL.t - 9 && t.y <= GOAL.b + 9;
+  const saved = inside && Math.hypot(t.x - keeper.x, t.y - keeper.y) < 40;
+  const goal = inside && !saved;
+  (ours ? mine : theirs).push(goal);
+  const good = ours ? goal : !goal;
+  banner = goal ? (ours ? '골~~!!' : '실점...') : saved ? (ours ? '막혔다!' : '슈퍼 세이브!') : post ? '골대!' : '빗나갔다!';
+  bannerColor = good ? '#7dff9b' : '#ff7a5c';
+  if (goal) burst(t.x, t.y, ours ? '#ffd36b' : TEAMS[stage].color);
+  else if (saved) burst(t.x, t.y, '#fff');
+  good ? cheer() : groan();
+  if (post) tone(900, 700, .3, 'sine', .25);
+  shake = .25; buzz(good ? 60 : 120); timer = 1.3;
+  go(ours ? 'kicked' : 'kept');
+}
+
+// 5번씩 차되, 뒤집을 수 없으면 일찍 끝낸다. 동점이면 서든데스
+function winner() {
+  const a = mine.filter(Boolean).length, b = theirs.filter(Boolean).length;
+  if (mine.length <= 5 && theirs.length <= 5) {
+    if (a > b + 5 - theirs.length) return 'me';
+    if (b > a + 5 - mine.length) return 'them';
+  }
+  if (mine.length >= 5 && mine.length === theirs.length && a !== b) return a > b ? 'me' : 'them';
+  return null;
+}
+function next(after) {
+  const w = winner();
+  if (!w) return after();
+  won = w === 'me';
+  if (won && stage === 2) { cups++; try { localStorage.setItem(KEY, cups); } catch {} }
+  won ? cheer() : groan();
+  go('end');
+}
+
+function update(dt) {
+  for (const p of parts) { p.life -= dt; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  parts = parts.filter(p => p.life > 0);
+  shake = Math.max(0, shake - dt);
+  if (dive && !['kicked', 'kept', 'end'].includes(state)) {
+    if ((dive.wait -= dt) <= 0) {
+      const dx = dive.x - keeper.x, dy = dive.y - keeper.y, d = Math.hypot(dx, dy), step = 430 * dt;
+      if (d > 0) { keeper.x += dx * Math.min(1, step / d); keeper.y += dy * Math.min(1, step / d); }
+    }
+  }
+  if (state === 'runup' && (timer -= dt) <= 0) {
+    shot = {target: plan.target, bend: plan.bend, u: 0, T: TEAMS[stage].flight};
+    tone(160, 60, .12, 'square', .3); go('incoming');
+  } else if (state === 'fly' || state === 'incoming') {
+    shot.u = Math.min(1, shot.u + dt / shot.T);
+    if (shot.u === 1) result(state === 'fly');
+  } else if (state === 'kicked' && (timer -= dt) <= 0) next(toKeep);
+  else if (state === 'kept' && (timer -= dt) <= 0) next(toKick);
+}
+
+function text(str, x, y, size, color = '#fff', weight = 800) {
+  ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function line(x1, y1, x2, y2, color, w) {
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+
+function player(x, y, angle, shirt, arms) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  line(-7, 14, -12, 38, '#222', 8); line(7, 14, 12, 38, '#222', 8);
+  line(-9, -8, arms ? -34 : -18, arms ? -30 : 10, shirt, 8); line(9, -8, arms ? 34 : 18, arms ? -30 : 10, shirt, 8);
+  if (arms) { circle(-35, -31, 7, '#fff'); circle(35, -31, 7, '#fff'); }
+  line(0, -6, 0, 12, shirt, 22);
+  circle(0, -28, 12, '#f1c59b'); circle(0, -33, 11, '#3a2a20');
+  ctx.restore();
+}
+
+function dots(list, y, label, color) {
+  text(label, 62, y, 14, color);
+  const start = Math.max(0, list.length - 5);
+  for (let i = 0; i < 5; i++) {
+    const v = list[start + i];
+    circle(140 + i * 24, y, 8, v === undefined ? '#ffffff30' : v ? '#4ddf7a' : '#ff5a4a');
+  }
+  text(list.filter(Boolean).length, 290, y, 24);
+}
+
+function draw() {
+  ctx.save();
+  ctx.fillStyle = '#10243a'; ctx.fillRect(0, 0, W, H);
+  if (shake > 0) ctx.translate(rand(-1, 1) * shake * 16, rand(-1, 1) * shake * 16);
+  // 관중석과 잔디
+  for (let i = 0; i < 133; i++) circle((i % 19) * 20 + (i % 38 > 18 ? 10 : 0), 100 + Math.floor(i / 19) * 11, 5, ['#ff8f6b', '#ffd36b', '#8fd3ff', '#c9a7ff'][i % 4] + '90');
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#2e8b45' : '#35974d'; ctx.fillRect(-10, 290 + i * 45, W + 20, 46); }
+  // 골대
+  for (let x = GOAL.l; x <= GOAL.r; x += 20) line(x, GOAL.t, x, GOAL.b, '#ffffff40', 1);
+  for (let y = GOAL.t; y <= GOAL.b; y += 20) line(GOAL.l, y, GOAL.r, y, '#ffffff40', 1);
+  line(GOAL.l, GOAL.t, GOAL.r, GOAL.t, '#fff', 7); line(GOAL.l, GOAL.t, GOAL.l, GOAL.b, '#fff', 7); line(GOAL.r, GOAL.t, GOAL.r, GOAL.b, '#fff', 7);
+  circle(SPOT.x, SPOT.y + 12, 5, '#ffffff90');
+
+  const team = TEAMS[stage], keeping = ['runup', 'incoming', 'kept'].includes(state);
+  if (keeper && !['title', 'intro', 'end'].includes(state)) {
+    player(keeper.x, keeper.y, clamp((keeper.x - 180) / 90, -1.2, 1.2), keeping ? '#e8502e' : team.color, true);
+    if (state === 'runup' || state === 'incoming') {
+      // 키커의 몸이 기우는 쪽이 힌트 (강팀은 속임수)
+      const run = state === 'runup' ? clamp(timer / 1.2, 0, 1) : 0;
+      player(180 - plan.lean * 24, 530 + run * 45, run < .5 ? plan.lean * .3 : 0, team.color, false);
+    } else if (state === 'aim') player(138, 540, .15, '#e8502e', false);
+    const p = shot ? ballAt(shot, shot.u) : SPOT, r = shot ? lerp(17, 10, shot.u) : 17;
+    circle(p.x, p.y, r, '#fff'); circle(p.x, p.y, r * .35, '#222');
+  }
+  if (path && path.length > 1) {
+    ctx.strokeStyle = '#ffffffb0'; ctx.lineWidth = 4; ctx.beginPath();
+    path.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
+  }
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); circle(p.x, p.y, 4, p.color); }
+  ctx.globalAlpha = 1;
+
+  if (state !== 'title') {
+    ctx.fillStyle = '#000a'; ctx.fillRect(0, 0, W, 86);
+    dots(mine, 22, '나', '#ffb09e'); dots(theirs, 50, team.name, team.color);
+    text(`${team.round}${mine.length >= 5 && theirs.length >= 5 ? ' · 서든데스' : ''}`, 180, 74, 13, '#cdd3f0');
+  }
+  if (state === 'aim' && !path) { text('공에서 골대로 쓱 밀기', 180, 590, 20); text('휘어지게 그으면 감아차기', 180, 618, 14, '#d8ffe0', 600); }
+  if (state === 'runup' || state === 'incoming') { text('🧤 공이 갈 곳을 눌러 막기!', 180, 606, 20); if (state === 'runup' && !dive) text('너무 빨리 뛰면 들킵니다', 180, 125, 16, '#ffd36b'); }
+  if ((state === 'kicked' || state === 'kept') && banner) {
+    text(banner, 182, 372, 46, '#000a', 900); text(banner, 180, 370, 46, bannerColor, 900);
+  }
+
+  if (['title', 'intro', 'end'].includes(state)) {
+    ctx.fillStyle = '#0b1526ee'; ctx.fillRect(-10, state === 'title' ? -10 : 86, W + 20, H + 20);
+    if (state === 'title') {
+      text('⚽', 180, 160, 72);
+      text('끝장 승부차기', 180, 250, 44, '#ffd36b');
+      text('차고, 막고, 3번 이기면 우승', 180, 305, 19);
+      text(`🏆 우승 ${cups}회`, 180, 350, 18, '#cdd3f0');
+      text('눌러서 시작', 180, 480, 24, '#7dff9b');
+    } else if (state === 'intro') {
+      text(team.round, 180, 220, 52, '#ffd36b');
+      text(`상대: ${team.name}`, 180, 300, 26, team.color);
+      text(['몸이 기우는 쪽으로 찹니다', '가끔 몸짓으로 속입니다', '빠르고, 자주 속입니다'][stage], 180, 345, 16, '#cdd3f0', 600);
+      text('눌러서 킥오프', 180, 480, 24, '#7dff9b');
+    } else {
+      const champ = won && stage === 2;
+      text(champ ? '🏆' : won ? '🎉' : '😢', 180, 200, 70);
+      text(champ ? '우승!' : won ? '승리!' : '탈락...', 180, 290, 48, won ? '#ffd36b' : '#ff7a5c');
+      text(`${mine.filter(Boolean).length} : ${theirs.filter(Boolean).length}`, 180, 350, 34);
+      text(champ ? `통산 우승 ${cups}회 · 눌러서 처음으로` : won ? '눌러서 다음 경기' : '눌러서 이 경기 다시', 180, 480, 20, '#7dff9b');
+    }
+  }
+  ctx.restore();
+}
+
+function point(e) {
+  const r = cv.getBoundingClientRect();
+  return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height, at: e.timeStamp};
+}
+cv.addEventListener('pointerdown', e => {
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  const p = point(e), ready = performance.now() - since > 500;
+  if (state === 'title') { stage = 0; newMatch(); }
+  else if (state === 'intro' && ready) toKick();
+  else if (state === 'end' && ready) {
+    if (!won) newMatch(); else if (stage < 2) { stage++; newMatch(); } else go('title');
+  } else if (state === 'aim' && Math.hypot(p.x - SPOT.x, p.y - SPOT.y) < 90) { path = [p]; cv.setPointerCapture(e.pointerId); }
+  else if (p.y > GOAL.t - 40 && p.y < GOAL.b + 40) save(p.x, p.y);
+});
+cv.addEventListener('pointermove', e => { if (path && state === 'aim') path.push(point(e)); });
+cv.addEventListener('pointerup', e => {
+  if (!path || state !== 'aim') return;
+  path.push(point(e));
+  const a = path[0], b = path[path.length - 1];
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (b.y > 390 || len < 100) { path = null; return; } // 골대 쪽까지 밀지 않으면 취소
+  // 직선에서 가장 많이 벗어난 만큼 휜다
+  let bulge = 0;
+  for (const q of path) {
+    const u = clamp(((q.x - a.x) * dx + (q.y - a.y) * dy) / (len * len), 0, 1);
+    const off = q.x - (a.x + dx * u);
+    if (Math.abs(off) > Math.abs(bulge)) bulge = off;
+  }
+  kick({x: b.x, y: b.y}, clamp(bulge * 1.3, -90, 90), len / Math.max(50, b.at - a.at));
+  path = null;
+});
+cv.addEventListener('pointercancel', () => path = null);
+
+let last = performance.now();
+(function frame(now) {
+  update(Math.min((now - last) / 1000 || 0, .05)); last = now;
+  draw();
+  requestAnimationFrame(frame);
+})(last);
+</script>
+</body>
+</html>
