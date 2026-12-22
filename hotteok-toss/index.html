@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#141b32">
+<title>호떡 던지기</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#141b32;user-select:none;-webkit-user-select:none}
+  body{display:flex;align-items:center;justify-content:center;height:100dvh}
+  canvas{touch-action:none;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="호떡 던지기 게임"></canvas>
+<script>
+'use strict';
+const W = 360, H = 640, G = 1400, PULL = 9, MAXPULL = 140, HOME = {x: 180, y: 540};
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+function resize() {
+  const k = Math.min(innerWidth / W, innerHeight / H), d = window.devicePixelRatio || 1;
+  cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
+  cv.width = W * k * d; cv.height = H * k * d;
+  ctx.setTransform(k * d, 0, 0, k * d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+const KEY = 'hotteok.toss.best';
+let best = 0;
+try { best = Number(localStorage.getItem(KEY)) || 0; } catch {}
+
+const FACES = ['👵', '👦', '👩', '👨', '🧒', '👴', '🐶', '🐻', '⛄'];
+const stars = Array.from({length: 40}, () => [Math.random() * W, Math.random() * 380, Math.random() * 1.5 + .5]);
+let state = 'title', score, hits, lives, combo, level, wind, ball, guests, bird, parts, texts, drag, shake, freeze, overAt = 0;
+
+let audio;
+function tone(f, to, len, type = 'triangle', vol = .14) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
+
+function newGuest(other) {
+  let y;
+  do { y = 110 + Math.random() * 250; } while (other && Math.abs(y - other.y) < 80);
+  const speed = level < 2 ? 0 : Math.min(40 + level * 18, 190);
+  return {x: 50 + Math.random() * 260, y, vx: speed * (Math.random() < .5 ? -1 : 1),
+    face: FACES[Math.random() * FACES.length | 0], yum: 0};
+}
+const newBall = () => ({x: HOME.x, y: HOME.y, vx: 0, vy: 0, a: 0, fly: false, bounced: false,
+  gold: hits > 0 && Math.random() < .12});
+
+function start() {
+  score = hits = combo = shake = freeze = wind = 0; lives = 3; level = 1;
+  parts = []; texts = []; drag = null; bird = null;
+  guests = [newGuest()]; ball = newBall(); state = 'play';
+}
+
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 7, v = 60 + Math.random() * 260;
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: .7, color, r: 2 + Math.random() * 4});
+  }
+}
+const float = (x, y, text, color, size = 24) => texts.push({x, y, text, color, size, life: 1});
+
+function launch(vx, vy) {
+  if (state !== 'play' || ball.fly) return;
+  Object.assign(ball, {vx, vy, fly: true});
+  tone(200, 620, .16, 'sine');
+}
+
+function miss(reason) {
+  lives--; combo = 0; shake = .3; buzz(80);
+  tone(220, 60, .35, 'sawtooth');
+  float(180, 420, reason, '#ff7a5c', 30);
+  if (lives > 0) { ball = newBall(); return; }
+  state = 'over'; overAt = performance.now();
+  if (score > best) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
+}
+
+function hit(g) {
+  hits++; combo++;
+  const trick = ball.bounced ? 2 : 1, gold = ball.gold ? 3 : 1;
+  const gain = 100 * Math.min(combo, 10) * trick * gold;
+  score += gain;
+  g.yum = .5; freeze = .07; shake = .18; buzz(30);
+  burst(g.x, g.y, ball.gold ? '#ffe066' : '#c97b2c', ball.gold ? 45 : 22);
+  float(g.x, g.y - 40, `+${gain}`, '#fff');
+  if (trick > 1) float(g.x, g.y - 70, '벽치기 2배!', '#8fd3ff', 20);
+  if (combo > 1) float(180, 420, `${combo} 연속!`, '#ffd36b', 34);
+  tone(500 + combo * 70, 900 + combo * 90, .18);
+  if (hits % 4 === 0) {
+    level++;
+    float(180, 240, `레벨 ${level}`, '#7dff9b', 40);
+    if (level === 3) float(180, 280, '🐦 비둘기 조심!', '#fff', 22);
+    if (level === 5) float(180, 280, '바람이 분다!', '#fff', 22);
+    if (level % 3 === 0 && lives < 3) { lives++; float(180, 310, '♥ 회복', '#ff8fa3', 22); }
+  }
+  wind = level >= 5 ? (Math.random() - .5) * Math.min(120 + level * 25, 360) : 0;
+  ball = newBall();
+}
+
+function update(dt) {
+  for (const p of parts) { p.life -= dt; p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (const t of texts) { t.life -= dt; t.y -= 40 * dt; }
+  parts = parts.filter(p => p.life > 0); texts = texts.filter(t => t.life > 0);
+  shake = Math.max(0, shake - dt);
+  if (state !== 'play') return;
+  if (freeze > 0) { freeze -= dt; return; }
+  if (level >= 4 && guests.length < 2) guests.push(newGuest(guests[0]));
+  for (const g of guests) {
+    g.x += g.vx * dt;
+    if (g.x < 40 || g.x > W - 40) { g.vx *= -1; g.x = Math.max(40, Math.min(W - 40, g.x)); }
+    if (g.yum > 0 && (g.yum -= dt) <= 0) Object.assign(g, newGuest(guests.find(o => o !== g)), {yum: 0});
+  }
+  if (level >= 3) {
+    bird ||= {x: -30, y: 420, v: 90 + level * 12};
+    bird.x += bird.v * dt;
+    if (bird.x > W + 30 || bird.x < -40) { bird.v *= -1; bird.y = 390 + Math.random() * 60; }
+  }
+  if (!ball.fly) return;
+  // 작은 단계로 나눠서 빠른 호떡이 목표를 통과하지 않게 한다
+  const n = Math.ceil(dt / .004), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.vx += wind * h; ball.vy += G * h;
+    ball.x += ball.vx * h; ball.y += ball.vy * h; ball.a += ball.vx * h * .05;
+    if ((ball.x < 20 && ball.vx < 0) || (ball.x > W - 20 && ball.vx > 0)) { ball.vx *= -.85; ball.bounced = true; tone(300, 200, .08); }
+    if (bird && Math.hypot(ball.x - bird.x, ball.y - bird.y) < 30) { burst(bird.x, bird.y, '#ccc', 16); return miss('비둘기가 낚아챘다!'); }
+    const g = guests.find(g => g.yum <= 0 && Math.hypot(ball.x - g.x, ball.y - g.y) < 38);
+    if (g) return hit(g);
+    if (ball.y > H + 30) return miss('바닥에 철퍼덕!');
+  }
+}
+
+function text(str, x, y, size, color = '#fff', weight = 800) {
+  ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+function hotteok(x, y, a, gold) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  if (gold) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 22; }
+  circle(0, 0, 24, gold ? '#f5c542' : '#c97b2c');
+  ctx.shadowBlur = 0;
+  circle(-2, -2, 18, gold ? '#ffe066' : '#e39a43');
+  circle(-8, -5, 4, '#8a4b17'); circle(6, 4, 5, '#8a4b17'); circle(5, -9, 2.5, '#8a4b17');
+  ctx.restore();
+}
+
+function velocity() {
+  let dx = drag.x0 - drag.x, dy = drag.y0 - drag.y;
+  const len = Math.hypot(dx, dy), k = len > MAXPULL ? MAXPULL / len : 1;
+  return {vx: dx * k * PULL, vy: dy * k * PULL, len: len * k};
+}
+
+function draw() {
+  ctx.save();
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#141b32'); sky.addColorStop(1, '#46305a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake * 30, (Math.random() - .5) * shake * 30);
+  for (const [x, y, r] of stars) circle(x, y, r, '#fff8');
+  ctx.fillStyle = '#2a2140'; ctx.fillRect(-20, 590, W + 40, 80);
+  for (let i = 0; i < 9; i++) circle(20 + i * 40, 44, 4, i % 2 ? '#ffd36b' : '#ff8f6b');
+
+  if (state === 'title') {
+    text('호떡 던지기', 180, 170, 46, '#ffd36b');
+    hotteok(180, 270 + Math.sin(performance.now() / 250) * 8, performance.now() / 600);
+    text('아래로 당겼다 놓아서', 180, 370, 20);
+    text('손님 입에 호떡을 쏙!', 180, 400, 20);
+    text('벽에 튕기면 2배 · 연속이면 점점 크게', 180, 440, 15, '#cdd3f0', 500);
+    text('화면을 누르면 시작', 180, 520, 22, '#7dff9b');
+    text(`최고 ${best.toLocaleString()}`, 180, 565, 16, '#cdd3f0');
+    ctx.restore(); return;
+  }
+
+  for (const g of guests) {
+    const eat = g.yum > 0, r = eat ? 38 + Math.sin(g.yum * 40) * 5 : 36;
+    circle(g.x, g.y, r, eat ? '#ffd36b' : '#f4e7d3');
+    text(eat ? '😋' : g.face, g.x, g.y + 2, 44, '#000');
+  }
+  if (bird) {
+    ctx.save(); ctx.translate(bird.x, bird.y); ctx.scale(bird.v > 0 ? -1 : 1, 1);
+    text('🐦', 0, Math.sin(performance.now() / 80) * 3, 36, '#fff'); ctx.restore();
+  }
+
+  if (drag && !ball.fly) {
+    const v = velocity();
+    ctx.strokeStyle = '#ffd36b88'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(HOME.x, HOME.y); ctx.lineTo(HOME.x - v.vx / PULL, HOME.y - v.vy / PULL); ctx.stroke();
+    // 레벨이 오를수록 조준선이 짧아진다
+    const end = Math.max(.12, .38 - level * .035);
+    for (let t = .04; t <= end; t += .04)
+      circle(HOME.x + v.vx * t + wind * t * t / 2, HOME.y + v.vy * t + G * t * t / 2, 4, '#fff9');
+    hotteok(HOME.x - v.vx / PULL * .6, HOME.y - v.vy / PULL * .6, 0, ball.gold);
+  } else if (state === 'play') hotteok(ball.x, ball.y, ball.a, ball.gold);
+
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); circle(p.x, p.y, p.r, p.color); }
+  ctx.globalAlpha = 1;
+  for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life * 2); text(t.text, t.x, t.y, t.size, t.color, 900); }
+  ctx.globalAlpha = 1;
+
+  text(score.toLocaleString(), 180, 22, 26);
+  text('♥'.repeat(lives), 42, 22, 24, '#ff6b81');
+  text(`Lv.${level}`, 325, 22, 18, '#cdd3f0');
+  if (wind) text(`${wind > 0 ? '→' : '←'} 바람 ${Math.round(Math.abs(wind) / 30)}`, 180, 68, 16, '#8fd3ff');
+  if (state === 'play' && !hits && !ball.fly && !drag) text('👇 아래로 당겼다 놓기', 180, 600, 17, '#7dff9b');
+
+  if (state === 'over') {
+    ctx.fillStyle = '#141b32e6'; ctx.fillRect(-20, -20, W + 40, H + 40);
+    text(score >= best && score > 0 ? '🎉 신기록!' : '장사 끝!', 180, 200, 40, '#ffd36b');
+    text(`${score.toLocaleString()}점`, 180, 270, 46);
+    text(`손님 ${hits}명 · 레벨 ${level}`, 180, 320, 18, '#cdd3f0');
+    text(`최고 ${best.toLocaleString()}`, 180, 350, 18, '#cdd3f0');
+    text('눌러서 한 판 더', 180, 450, 24, '#7dff9b');
+  }
+  ctx.restore();
+}
+
+function point(e) {
+  const r = cv.getBoundingClientRect();
+  return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+}
+cv.addEventListener('pointerdown', e => {
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  if (state === 'title' || (state === 'over' && performance.now() - overAt > 600)) return start();
+  if (state !== 'play' || ball.fly) return;
+  const p = point(e);
+  drag = {id: e.pointerId, x0: p.x, y0: p.y, ...p};
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) Object.assign(drag, point(e)); });
+cv.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  Object.assign(drag, point(e));
+  const v = velocity(); drag = null;
+  // 살짝 건드린 것과 아래로 쏘는 것은 취소
+  if (v.len > 25 && v.vy < 0) launch(v.vx, v.vy);
+});
+cv.addEventListener('pointercancel', () => drag = null);
+
+let last = performance.now();
+score = hits = lives = 0; level = 1; wind = shake = freeze = 0; parts = []; texts = []; guests = []; ball = newBall();
+(function frame(now) {
+  update(Math.min((now - last) / 1000 || 0, .05)); last = now;
+  draw();
+  requestAnimationFrame(frame);
+})(last);
+</script>
+</body>
+</html>
