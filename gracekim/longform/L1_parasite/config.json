@@ -1,0 +1,147 @@
+{
+ "audio": "narration.mp3",
+ "words_file": "words.json",
+ "scenes": [
+  [
+   0,
+   "img/intro_window.png",
+   "도입|기생충, 다시 보면 보이는 것"
+  ],
+  [
+   12.22,
+   "../../shorts/assets/ep1_5_split.png",
+   null
+  ],
+  [
+   23.31,
+   "img/window_street.png",
+   "숨은 의미 1|반지하 창문"
+  ],
+  [
+   36.2,
+   "img/fumigation.png",
+   null
+  ],
+  [
+   48.02,
+   "img/intro_window.png",
+   null
+  ],
+  [
+   54.42,
+   "../../shorts/assets/ep1_2_mansion.png",
+   null
+  ],
+  [
+   72.36,
+   "../../shorts/assets/ep10_1_stone.png",
+   "숨은 의미 2|수석"
+  ],
+  [
+   85.73,
+   "../../shorts/assets/ep10_2_flood.png",
+   null
+  ],
+  [
+   97.34,
+   "../../shorts/assets/ep1_3_down.png",
+   null
+  ],
+  [
+   114.7,
+   "../../shorts/assets/ep1_1_up.png",
+   "숨은 의미 3|계단의 방향"
+  ],
+  [
+   124.79,
+   "../../shorts/assets/ep10_4_house.png",
+   null
+  ],
+  [
+   142.38,
+   "../../shorts/assets/ep1_3_down.png",
+   null
+  ],
+  [
+   159.01,
+   "../../shorts/assets/ep1_4_flood.png",
+   "숨은 의미 4|같은 비, 다른 밤"
+  ],
+  [
+   167.17,
+   "../../shorts/assets/ep1_2_mansion.png",
+   null
+  ],
+  [
+   173.78,
+   "img/gym_shelter.png",
+   null
+  ],
+  [
+   177.49,
+   "img/garden_party.png",
+   null
+  ],
+  [
+   185.27,
+   "../../shorts/assets/ep1_5_split.png",
+   null
+  ],
+  [
+   205.67,
+   "img/car_backseat.png",
+   "숨은 의미 5|냄새의 선"
+  ],
+  [
+   214.99,
+   "img/subway_crowd.png",
+   null
+  ],
+  [
+   227.05,
+   "img/garden_party.png",
+   null
+  ],
+  [
+   245.83,
+   "img/stair_lights.png",
+   "숨은 의미 6|모스부호"
+  ],
+  [
+   268.47,
+   "img/morse_hand.png",
+   null
+  ],
+  [
+   285.49,
+   "../../shorts/assets/ep10_3_stream.png",
+   "숨은 의미 7|마지막 장면"
+  ],
+  [
+   294.73,
+   "../../shorts/assets/ep10_4_house.png",
+   null
+  ],
+  [
+   303.54,
+   "img/intro_window.png",
+   null
+  ],
+  [
+   320.55,
+   "img/ending_window.png",
+   null
+  ],
+  [
+   330.19,
+   "../../shorts/assets/ep1_5_split.png",
+   "정리|같은 도시, 다른 높이"
+  ],
+  [
+   347.06,
+   "img/ending_window.png",
+   null
+  ]
+ ],
+ "out": "L1_parasite.mp4"
+}
