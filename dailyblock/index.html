@@ -628,7 +628,16 @@ async function invite() {
     catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(msg); say('복사했어요! 카톡에 붙여넣으세요'); }
-  catch { say('보내기가 안 돼요. 주소를 직접 알려 주세요'); }
+  catch { showText(msg); }
+}
+function showText(msg) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;font:700 15px system-ui;color:#fff;text-align:center';
+  const p = document.createElement('p'); p.textContent = '아래 글을 길게 눌러 복사한 뒤 카톡에 붙여넣으세요';
+  const box = document.createElement('textarea'); box.readOnly = true; box.value = msg; box.style.cssText = 'width:100%;max-width:340px;height:160px;border-radius:12px;padding:12px;font:600 15px system-ui';
+  const close = document.createElement('button'); close.textContent = '닫기'; close.style.cssText = 'border:0;border-radius:999px;padding:12px 40px;font:700 16px system-ui;background:#ffb347;color:#3a2100';
+  close.onclick = () => wrap.remove();
+  wrap.append(p, box, close); document.body.append(wrap); box.select();
 }
 function say(t) { toast = t; toastT = 2; }
 // 다른 페이지 안에서 열리면 저장·공유가 막히므로 카드를 화면에 띄운다
@@ -663,22 +672,33 @@ function point(e) {
   const r = cv.getBoundingClientRect();
   return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
 }
+// 버튼은 손가락을 뗄 때 실행한다. 휴대폰은 누르는 순간에는 공유·복사·소리를 허락하지 않는다
+const wake = () => { try { audio ||= new AudioContext(); audio.resume(); } catch {} };
+const buttonAt = p => buttons.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+let pressed = null;
 cv.addEventListener('pointerdown', e => {
-  try { audio ||= new AudioContext(); audio.resume(); } catch {}
-  const p = point(e), hit = buttons.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
-  if (hit) return hit.on();
+  wake();
+  const p = point(e), hit = buttonAt(p);
+  pressed = hit ? {id: e.pointerId, x: hit.x, y: hit.y} : null;
+  if (hit) return;
   if (state !== 'play' || drag || p.y < 480) return;
   const slot = Math.max(0, Math.min(2, p.x / 120 | 0));
   if (game.tray[slot]) { back = null; drag = {slot, id: e.pointerId, ...p}; cv.setPointerCapture(e.pointerId); tone(420, 620, .07, 'sine', .07); }
 });
 cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) Object.assign(drag, point(e)); });
 cv.addEventListener('pointerup', e => {
+  wake();
+  if (pressed && pressed.id === e.pointerId) {
+    const hit = buttonAt(point(e)), was = pressed; pressed = null;
+    if (hit && hit.x === was.x && hit.y === was.y) hit.on();
+    return;
+  }
   if (!drag || e.pointerId !== drag.id) return;
   Object.assign(drag, point(e));
   const d = dropSpot(), slot = drag.slot; drag = null;
   if (!place(slot, d.y, d.x) && state === 'play') { back = {slot, left: d.left, top: d.top, t: .2}; tone(200, 140, .1, 'sine', .07); }
 });
-cv.addEventListener('pointercancel', () => drag = null);
+cv.addEventListener('pointercancel', () => { drag = null; pressed = null; });
 
 let last = performance.now();
 (function frame(now) {
