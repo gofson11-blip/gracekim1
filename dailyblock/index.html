@@ -397,7 +397,8 @@ function drawHome() {
   }
   const left = triesLeft();
   button(50, 424, 260, 64, '#ffb347', !g ? `오늘의 도전 시작 (${TRIES}번)` : !g.over ? '이어서 하기' : left ? `다시 도전 (${left}번 남음)` : '오늘 최고 기록 보기', '#3a2100', () => start(false), 21);
-  button(80, 504, 200, 46, '#3a4486', '연습하기 (무제한)', '#fff', () => start(true), 16);
+  button(22, 504, 152, 46, '#3a4486', '연습하기', '#fff', () => start(true), 16);
+  button(186, 504, 152, 46, '#c2457a', '💌 친구에게 보내기', '#fff', invite, 15);
   SKINS.forEach((k, i) => {
     const x = 27 + i * 78, open = record.bestStreak >= k.need;
     box(x, 570, 72, 46, i === skin ? '#ffe066' : '#ffffff18', 12); box(x + 3, 573, 66, 40, '#1c2250', 10);
@@ -568,6 +569,21 @@ function drawCard() {
   text(`같은 판 도전 → ${SITE.slice(8)}`, 180, 438, 13, '#8ce99a');
   ctx = keep;
   return c;
+}
+// 친구에게 초대 메시지 보내기. 휴대폰의 공유 창(카톡, 문자 등)을 열고, 안 되면 복사한다
+function inviteText() {
+  const top = topToday();
+  const mine = top ? `나는 오늘 ${headline(top)}! ` : '';
+  return `🐰⭐ 별토끼 블록 같이 하자!\n${mine}너는 몇 단계까지 가?\n설치 없이 바로 돼. 매일 모두 같은 판이야.\n${SITE}`;
+}
+async function invite() {
+  const msg = inviteText();
+  if (navigator.share && window.self === window.top) {
+    try { return await navigator.share({text: msg}); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(msg); say('복사했어요! 카톡에 붙여넣으세요'); }
+  catch { say('보내기가 안 돼요. 주소를 직접 알려 주세요'); }
 }
 function say(t) { toast = t; toastT = 2; }
 // 다른 페이지 안에서 열리면 저장·공유가 막히므로 카드를 화면에 띄운다
