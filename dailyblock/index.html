@@ -76,7 +76,7 @@ function stageBoard(seed, stage) {
 const starsLeft = () => game.board.flat().filter(v => v && v.star).length;
 function newGame(date, practice) {
   const seed = practice ? `practice:${Math.random()}` : date;
-  return {date, seed, practice, stage: 1, board: stageBoard(seed, 1), next: 3, tray: [0, 1, 2].map(i => pieceAt(seed, i)), score: 0, lines: 0, combo: 0, maxCombo: 0, stars: 0, swaps: 1, over: false};
+  return {date, seed, practice, stage: 1, board: stageBoard(seed, 1), next: 3, tray: [0, 1, 2].map(i => pieceAt(seed, i)), score: 0, lines: 0, combo: 0, maxCombo: 0, stars: 0, swaps: 1, turns: TURNS, over: false};
 }
 
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -142,7 +142,28 @@ setInterval(() => {
 // ───── 규칙 ─────
 const fits = (p, y, x) => p.cells.every(([r, c]) => y + r >= 0 && y + r < N && x + c >= 0 && x + c < N && !game.board[y + r][x + c]);
 const canPlace = p => game.board.some((row, y) => row.some((_, x) => fits(p, y, x)));
-const stuck = () => !game.tray.some(v => v && canPlace(v));
+// 돌리기: 단계마다 블록 3개까지. 한번 돌린 블록은 놓을 때까지 계속 돌릴 수 있다
+const TURNS = 3;
+const turned = p => { const h = Math.max(...p.cells.map(c => c[0])); return {...p, cells: p.cells.map(([r, c]) => [c, h - r])}; };
+const shapeKey = p => p.cells.map(c => c.join()).sort().join('|');
+const usable = p => canPlace(p) || ((p.turned || game.turns > 0) && [turned(p), turned(turned(p)), turned(turned(turned(p)))].some(canPlace));
+const stuck = () => !game.tray.some(v => v && usable(v));
+const noFit = () => !game.tray.some(v => v && canPlace(v));
+function rotate(slot) {
+  const p = game.tray[slot];
+  if (state !== 'play' || !p) return;
+  const q = {...turned(p), turned: true};
+  if (shapeKey(q) === shapeKey(p)) return say('이 블록은 돌려도 같은 모양이에요');
+  if (!p.turned && !game.turns) return say('돌리기를 다 썼어요. 다음 단계에서 다시 3번!');
+  const before = game.turns;
+  if (!p.turned) game.turns--;
+  game.tray[slot] = q;
+  // 돌리는 바람에 게임이 끝나는 일은 막는다
+  if (stuck() && !game.swaps) { game.tray[slot] = p; game.turns = before; return say('돌려도 놓을 곳이 없어요'); }
+  tone(520, 780, .08, 'triangle', .08);
+  if (!record.rotated) { record.rotated = true; save(); }
+  persist();
+}
 const MISSIONS = [{name: '1단계 성공', done: g => g.stars >= STARS}, {name: '3콤보', done: g => g.maxCombo >= 3}, {name: '20줄', done: g => g.lines >= 20}];
 const missionCount = g => MISSIONS.filter(m => m.done(g)).length;
 // 칭호는 이번 판의 실제 기록으로만 정한다
@@ -216,7 +237,9 @@ function place(slot, y, x) {
   game.tray[slot] = null;
   if (game.tray.every(v => !v)) { game.tray = [0, 1, 2].map(() => pieceAt(game.seed, game.next++)); trayT = .25; }
   if (count && !starsLeft()) nextStage();
+  if (!record.rotated && !record.turnTip) { record.turnTip = true; save(); say('아래 블록을 톡 누르면 돌아가요 ↻'); }
   if (stuck()) { if (game.swaps > 0) say('놓을 곳이 없어요! 블록을 바꿔 보세요'); else finish(); }
+  else if (noFit()) say('블록을 톡 눌러 돌려 보세요 ↻');
   persist();
   return true;
 }
@@ -229,7 +252,7 @@ function announce() {
 function nextStage() {
   const bonus = 3000 * game.stage;
   game.choosing = {stage: game.stage, bonus, board: game.board};
-  game.score += bonus; game.stage++; game.swaps = 1; game.board = stageBoard(game.seed, game.stage);
+  game.score += bonus; game.stage++; game.swaps = 1; game.turns = TURNS; game.board = stageBoard(game.seed, game.stage);
   if (!game.practice && game.stage - 1 === GIFT_AT && record.giftDay !== today()) { record.giftDay = today(); game.choosing.gift = true; save(); }
   state = 'clear'; boom = null; clearT = .6; drag = null; noteT = 0; praiseT = 0; pops = []; placed = [];
   for (let i = 0; i < 80; i++) parts.push({x: Math.random() * W, y: -Math.random() * 160, vx: Math.random() * 80 - 40, vy: Math.random() * 120, life: 1.4 + Math.random() * .6, color: COLORS[i % 6], size: 5 + Math.random() * 5});
@@ -279,7 +302,7 @@ function start(practice) {
     else if (g) game = topToday() || g;
     else { game = newGame(today(), false); game.tryNo = 1; }
   }
-  game.swaps ??= 1; game.stage ??= 1; game.tryNo ??= 1;
+  game.swaps ??= 1; game.turns ??= TURNS; game.stage ??= 1; game.tryNo ??= 1;
   if (!game.over && !starsLeft()) { game.stage++; game.board = stageBoard(game.seed, game.stage); }
   state = game.over ? (!practice && triesLeft() ? 'retry' : 'result') : game.choosing ? 'clear' : 'play'; clearT = state === 'retry' ? .4 : 0;
   boom = null; flash = []; parts = []; pops = []; placed = []; noteT = 0; praiseT = 0; moodT = 0; drag = null; back = null; trayT = .25; shown = game.over ? 0 : game.score;
@@ -298,7 +321,7 @@ function retry(keep) {
     const board = keptStars();
     game.board = board.flat().some(Boolean) ? board : stageBoard(game.seed, game.stage);
     game.tray = [0, 1, 2].map(() => pieceAt(game.seed, game.next++));
-    game.over = false; game.newBest = false; game.combo = 0; game.swaps = 1;
+    game.over = false; game.newBest = false; game.combo = 0; game.swaps = 1; game.turns = TURNS;
   } else game = newGame(today(), game.practice);
   game.tryNo = tryNo; state = 'play'; boom = null; flash = []; parts = []; pops = []; placed = []; noteT = 0; praiseT = 0; moodT = 0; drag = null; back = null; trayT = .25; shown = game.score;
   persist();
@@ -510,6 +533,7 @@ function drawPlay() {
   }
   const need = game.swaps > 0 && stuck() && state === 'play';
   button(105, 596, 150, 34, game.swaps ? (need && Math.sin(performance.now() / 150) > 0 ? '#e8590c' : '#3a4486') : '#2a2e4a', game.swaps ? '🔄 블록 바꾸기 1번' : '바꾸기 사용함', game.swaps ? '#fff' : '#748ffc', useSwap, 13);
+  button(8, 596, 90, 34, game.turns ? '#3a4486' : '#2a2e4a', `↻ 돌리기 ${game.turns}`, game.turns ? '#fff' : '#748ffc', () => say(game.turns ? '아래 블록을 톡 누르면 돌아가요 ↻' : '돌리기를 다 썼어요. 다음 단계에서 다시 3번!'), 13);
   if (d) for (const [r, c] of d.p.cells) cell(d.left + c * CELL, d.top + r * CELL, CELL, {color: d.p.color});
 
   // 처음 하는 사람에게는 손가락으로 끄는 방법을 보여 준다
@@ -683,9 +707,9 @@ cv.addEventListener('pointerdown', e => {
   if (hit) return;
   if (state !== 'play' || drag || p.y < 480) return;
   const slot = Math.max(0, Math.min(2, p.x / 120 | 0));
-  if (game.tray[slot]) { back = null; drag = {slot, id: e.pointerId, ...p}; cv.setPointerCapture(e.pointerId); tone(420, 620, .07, 'sine', .07); }
+  if (game.tray[slot]) { back = null; drag = {slot, id: e.pointerId, sx: p.x, sy: p.y, ...p}; cv.setPointerCapture(e.pointerId); tone(420, 620, .07, 'sine', .07); }
 });
-cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) Object.assign(drag, point(e)); });
+cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { Object.assign(drag, point(e)); if (Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 10) drag.moved = true; } });
 cv.addEventListener('pointerup', e => {
   wake();
   if (pressed && pressed.id === e.pointerId) {
@@ -695,6 +719,8 @@ cv.addEventListener('pointerup', e => {
   }
   if (!drag || e.pointerId !== drag.id) return;
   Object.assign(drag, point(e));
+  // 끌지 않고 톡 누르면 돌린다
+  if (!drag.moved && Math.hypot(drag.x - drag.sx, drag.y - drag.sy) <= 10) { const slot = drag.slot; drag = null; return rotate(slot); }
   const d = dropSpot(), slot = drag.slot; drag = null;
   if (!place(slot, d.y, d.x) && state === 'play') { back = {slot, left: d.left, top: d.top, t: .2}; tone(200, 140, .1, 'sine', .07); }
 });
