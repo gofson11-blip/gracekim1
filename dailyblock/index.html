@@ -31,7 +31,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-const COLORS = ['#ff6b6b', '#ffa94d', '#51cf66', '#4dabf7', '#9775fa', '#f783ac'];
+const COLORS = ['#ff3d5e', '#ff9d1c', '#1fd66a', '#1fa6ff', '#a45cff', '#ff4fc8'];
 const SHAPES = ['X', 'XX', 'X/X', 'XXX', 'X/X/X', 'XXXX', 'X/X/X/X', 'XXXXX', 'X/X/X/X/X', 'XX/XX', 'XXX/XXX', 'XX/XX/XX', 'XXX/XXX/XXX',
   'X./XX', '.X/XX', 'XX/X.', 'XX/.X', 'X../XXX', '..X/XXX', 'XXX/X..', 'XXX/..X', 'XXX/.X.', '.X./XXX', 'XX./.XX', '.XX/XX.', 'X../X../XXX', '..X/..X/XXX']
   .map(s => s.split('/').flatMap((row, r) => [...row].flatMap((c, i) => c === 'X' ? [[r, i]] : [])));
@@ -313,7 +313,10 @@ function showResult() {
 // ───── 그리기 ─────
 function text(str, x, y, size, color = '#fff', weight = 800) {
   ctx.font = `${weight} ${size}px system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+  const light = !/^(#3|#5|#8a|transparent)/.test(color);
+  if (light) { ctx.save(); ctx.shadowColor = 'rgba(30,8,70,.85)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillText(str, x, y); ctx.restore(); }
+  ctx.fillText(str, x, y);
 }
 // 제목 글씨: 주아(Jua) © 2018 The Jua Project Authors, SIL Open Font License 1.1. 제목 글자만 담았다
 const TITLE_FONT = 'data:font/woff2;base64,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';
@@ -327,9 +330,43 @@ function logo(str, x, y, size) {
 }
 function box(x, y, w, h, color, r = 10) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 function shade(x, y, h, top, bottom) { const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, top); g.addColorStop(1, bottom); return g; }
-function star(x, y, r, color = '#ffe066', turn = 0) {
+const sprites = {};
+function sprite(key, paint) {
+  if (!sprites[key]) { const c = document.createElement('canvas'); c.width = c.height = 144; paint(c.getContext('2d')); sprites[key] = c; }
+  return sprites[key];
+}
+const mix = (hex, to, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
+const light = (hex, k) => mix(hex, 255, k), dark = (hex, k) => mix(hex, 0, k);
+function poly(g, pts, fill) { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+function glint(g, x, y, r) { poly(g, [[x, y - r], [x + r * .22, y - r * .22], [x + r, y], [x + r * .22, y + r * .22], [x, y + r], [x - r * .22, y + r * .22], [x - r, y], [x - r * .22, y - r * .22]], '#fff'); }
+// 모서리를 깎은 보석
+const gem = color => sprite('gem' + color, g => {
+  g.beginPath(); g.roundRect(4, 4, 136, 136, 30); g.clip();
+  const a = 4, b = 140, c = 34, d = 110;
+  poly(g, [[a, a], [b, a], [d, c], [c, c]], light(color, .55));
+  poly(g, [[a, a], [c, c], [c, d], [a, b]], light(color, .25));
+  poly(g, [[b, a], [b, b], [d, d], [d, c]], dark(color, .18));
+  poly(g, [[a, b], [c, d], [d, d], [b, b]], dark(color, .38));
+  const face = g.createLinearGradient(c, c, d, d); face.addColorStop(0, light(color, .45)); face.addColorStop(.45, color); face.addColorStop(1, light(color, .12));
+  g.fillStyle = face; g.beginPath(); g.roundRect(c, c, d - c, d - c, 12); g.fill();
+  poly(g, [[c + 6, c + 6], [c + 48, c + 6], [c + 6, c + 48]], '#ffffff66');
+  glint(g, 42, 40, 17);
+  g.strokeStyle = dark(color, .42); g.lineWidth = 6; g.beginPath(); g.roundRect(5, 5, 134, 134, 29); g.stroke();
+});
+// 가운데가 솟은 별
+const jewelStar = () => sprite('star', g => {
+  const at = i => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 34 : 68; return [72 + Math.cos(a) * r, 75 + Math.sin(a) * r]; };
+  const faces = ['#fffef2', '#ffd21f', '#fff27a', '#ffa800', '#ffd21f', '#f08c00', '#ffb700', '#ff9d00', '#fff9c4', '#ffe03a'];
+  g.shadowColor = '#fff6a8'; g.shadowBlur = 8;
+  poly(g, Array.from({length: 10}, (_, i) => at(i)), '#ffd21f'); g.shadowBlur = 0;
+  for (let i = 0; i < 10; i++) poly(g, [[72, 75], at(i), at(i + 1)], faces[i]);
+  g.strokeStyle = '#a85400'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 10; i++) g.lineTo(...at(i)); g.closePath(); g.stroke();
+  glint(g, 62, 52, 16);
+});
+function star(x, y, r, color = '#ffe066') {
+  if (color === '#ffe066') return ctx.drawImage(jewelStar(), x - r * 1.06, y - r * 1.1, r * 2.12, r * 2.12);
   ctx.fillStyle = color; ctx.beginPath();
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + turn + i * Math.PI / 5, q = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
   ctx.closePath(); ctx.fill();
 }
 function button(x, y, w, h, color, label, ink, on, size = 19) {
@@ -337,15 +374,11 @@ function button(x, y, w, h, color, label, ink, on, size = 19) {
   text(label, x + w / 2, y + h / 2 + 1, size, ink); buttons.push({x, y, w, h, on});
 }
 function cell(x, y, s, v) {
-  const base = v.color < 0 ? '#7a621a' : COLORS[v.color], r = s * .2;
-  box(x + 1, y + 1, s - 2, s - 2, base, r);
-  box(x + 1, y + 1, s - 2, s - 2, shade(x, y, s, '#ffffff55', '#00000045'), r);
-  box(x + s * .14, y + s * .14, s * .72, s * .72, base, r * .7);
-  box(x + s * .2, y + s * .18, s * .6, s * .22, '#ffffff38', s * .1);
+  ctx.drawImage(gem(v.color < 0 ? '#6b46e5' : COLORS[v.color]), x + .5, y + .5, s - 1, s - 1);
   if (v.star) {
-    const beatS = 1 + Math.sin(performance.now() / 260 + x) * .08;
-    star(x + s / 2, y + s / 2 + 1, s * .36 * beatS, '#00000055'); star(x + s / 2, y + s / 2, s * .33 * beatS);
-    star(x + s / 2, y + s / 2, s * .14, '#fff9d6');
+    star(x + s / 2, y + s / 2, s * .46 * (1 + Math.sin(performance.now() / 260 + x) * .07));
+    const k = (performance.now() / 900 + x * .037 + y * .019) % 1;
+    if (k < .3) { ctx.globalAlpha = Math.sin(k / .3 * Math.PI); star(x + s * .78, y + s * .24, s * .13, '#ffffff'); ctx.globalAlpha = 1; }
   }
   if (v.hp > 1) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + s * .72, y + s * .72, s * .2, 0, 7); ctx.fill();
@@ -353,19 +386,31 @@ function cell(x, y, s, v) {
   }
 }
 function board(g, x0, y0, s) {
-  box(x0 - 7, y0 - 7, s * N + 14, s * N + 14, '#3a4486', 16); box(x0 - 4, y0 - 4, s * N + 8, s * N + 8, '#1c2250', 13);
+  const theme = themeOf(g.stage);
+  box(x0 - 7, y0 - 7, s * N + 14, s * N + 14, '#ffffffcc', 16); box(x0 - 4, y0 - 4, s * N + 8, s * N + 8, theme.board, 13);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    box(x0 + x * s + 1, y0 + y * s + 1, s - 2, s - 2, (x + y) % 2 ? '#262d61' : '#2a3268', s * .2);
+    box(x0 + x * s + 1, y0 + y * s + 1, s - 2, s - 2, (x + y) % 2 ? '#ffffff1a' : '#ffffff2b', s * .2);
     if (g.board[y][x]) cell(x0 + x * s, y0 + y * s, s, g.board[y][x]);
   }
 }
 const SKY = Array.from({length: 45}, (_, i) => ({x: (i * 97) % W, y: (i * 173) % H, r: .6 + (i % 3) * .5, p: i}));
-function sky(dim = .42, h = H) {
-  ctx.fillStyle = shade(0, 0, H, '#2a2466', '#0d1129'); ctx.fillRect(0, 0, W, H);
-  if (IMG.bg.complete && IMG.bg.naturalWidth) ctx.drawImage(IMG.bg, 0, h - H, W, H);
-  ctx.fillStyle = `rgba(12,14,46,${dim})`; ctx.fillRect(0, 0, W, H);
+// 단계별 색: 하늘 위, 하늘 아래, 판
+const THEMES = [
+  {top: '#2f7dff', low: '#7fe0ff', board: '#233a9e'},
+  {top: '#ff4f9a', low: '#ffc3a0', board: '#8e2468'},
+  {top: '#00b894', low: '#c4f76a', board: '#0b6b63'},
+  {top: '#ff7a1a', low: '#ffe066', board: '#9a3d17'},
+  {top: '#8b3dff', low: '#ff8ae2', board: '#4d1f96'},
+  {top: '#00a6d6', low: '#8dffd8', board: '#0d5778'},
+  {top: '#e8305f', low: '#ffb347', board: '#86153f'}];
+const themeOf = stage => THEMES[((stage || 1) - 1) % THEMES.length];
+function sky(stage = 1, h = H) {
+  const theme = themeOf(stage);
+  ctx.fillStyle = shade(0, 0, H, theme.top, theme.low); ctx.fillRect(0, 0, W, H);
+  // 밤 마을 그림은 윤곽만 은은하게 겹친다
+  if (IMG.bg.complete && IMG.bg.naturalWidth) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .85; ctx.drawImage(IMG.bg, 0, h - H, W, H); ctx.restore(); }
   const t = performance.now() / 700;
-  for (const s of SKY) { if (s.y > H * .55) continue; ctx.globalAlpha = .25 + Math.abs(Math.sin(t + s.p)) * .55; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  for (const s of SKY) { if (s.y > H * .55) continue; ctx.globalAlpha = .35 + Math.abs(Math.sin(t + s.p)) * .65; star(s.x, s.y, s.r * 2.2, '#ffffff'); }
   ctx.globalAlpha = 1;
 }
 const sizeOf = p => ({w: Math.max(...p.cells.map(c => c[1])) + 1, h: Math.max(...p.cells.map(c => c[0])) + 1});
@@ -447,7 +492,7 @@ function drawPlay() {
 
   MISSIONS.forEach((m, i) => {
     const x = 14 + i * 113, ok = m.done(game);
-    box(x, 462, 106, 22, ok ? '#2b8a3e' : '#ffffff14', 11);
+    box(x, 462, 106, 22, ok ? '#2b8a3e' : '#140a3c99', 11);
     text(`${ok ? '✓' : '○'} ${m.name}`, x + 53, 474, 12, ok ? '#fff' : '#bac8ff', 700);
   });
 
@@ -543,7 +588,7 @@ function drawLetter() {
   button(80, 470, 200, 46, '#ffb347', '응, 또 올게! 🐰', '#3a2100', () => { record.letter = true; save(); }, 17);
 }
 function draw() {
-  buttons = []; sky(state === 'home' ? .12 : .42);
+  buttons = []; sky(state === 'home' || !game ? 1 : game.stage);
   if (state === 'home') drawHome(); else if (state === 'result') drawResult(); else if (state === 'retry') drawRetry(); else drawPlay();
   if (!record.letter && (state === 'result' || state === 'retry')) drawLetter();
 }
@@ -559,7 +604,7 @@ const card = () => withBest(drawCard);
 function drawCard() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const keep = ctx; ctx = c.getContext('2d'); ctx.scale(3, 3);
-  sky(.42, 450);
+  sky(game.stage, 450);
   bunny(game.stars >= STARS || game.newBest ? 'joy' : game.stars >= 2 ? 'wave' : 'sad', 40, 96, 72);
   logo('별토끼 블록', 180, 36, 34); text(game.date + (game.practice ? ' (연습)' : ''), 180, 64, 14, '#dbe4ff', 600);
   text(headline(game), 180, 105, clearedOf(game) ? 44 : 32, '#fff', 900);
