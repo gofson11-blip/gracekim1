@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// 게임 파일은 dailyblock/index.html 하나를 그대로 앱에 담는다
+def gameAssets = layout.buildDirectory.dir('gameAssets')
+def copyGame = tasks.register('copyGame', Copy) { from '../../dailyblock/index.html'; into gameAssets }
+
+// 서명 정보는 저장소에 넣지 않는다 (android/keystore.properties 또는 환경 변수)
+def signing = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    namespace 'com.byeoltokki.block'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    lint { checkReleaseBuilds false }
+    defaultConfig {
+        applicationId 'com.byeoltokki.block'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (signing.storeFile) upload {
+            storeFile file(signing.storeFile)
+            storePassword signing.storePassword
+            keyAlias signing.keyAlias
+            keyPassword signing.keyPassword
+        }
+    }
+    buildTypes { release { if (signing.storeFile) signingConfig signingConfigs.upload } }
+    sourceSets { main { assets.srcDirs = [gameAssets.get().asFile] } }
+}
+tasks.named('preBuild') { dependsOn copyGame }

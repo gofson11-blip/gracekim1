@@ -677,6 +677,7 @@ function inviteText() {
 }
 async function invite() {
   const msg = inviteText();
+  if (window.Android) return Android.shareText(msg);
   if (navigator.share && window.self === window.top) {
     try { return await navigator.share({text: msg}); }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -705,6 +706,7 @@ function showCard(url) {
   wrap.append(img, p, close); document.body.append(wrap);
 }
 async function shareImage() {
+  if (window.Android) return Android.shareImage(card().toDataURL('image/png').split(',')[1], '⭐ 별토끼 블록');
   if (window.self !== window.top) return showCard(card().toDataURL('image/png'));
   const blob = await new Promise(done => card().toBlob(done, 'image/png'));
   const name = `starblock-${game.date}.png`, file = new File([blob], name, {type: 'image/png'});
@@ -717,9 +719,13 @@ async function shareImage() {
   say('인증 카드를 저장했어요');
 }
 async function copyText() {
+  if (window.Android) { Android.copy(shareText()); return say('복사했어요! 붙여넣기 하세요'); }
   try { await navigator.clipboard.writeText(shareText()); say('복사했어요! 붙여넣기 하세요'); }
   catch { say('복사가 안 돼요. 카드를 저장해 주세요'); }
 }
+
+// 안드로이드 뒤로 가기. 첫 화면이 아니면 첫 화면으로 돌아간다
+window.appBack = () => { if (state === 'home') return false; drag = null; state = 'home'; return true; };
 
 // ───── 입력과 반복 ─────
 function point(e) {
