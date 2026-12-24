@@ -115,6 +115,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openPrivacy() {
+            // 정해진 주소만 브라우저로 연다
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse("https://oneul-starblock.netlify.app/privacy.html"));
+            runOnUiThread(() -> {
+                try { startActivity(view); } catch (android.content.ActivityNotFoundException ignored) {}
+            });
+        }
+
+        @JavascriptInterface
         public void shareText(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
