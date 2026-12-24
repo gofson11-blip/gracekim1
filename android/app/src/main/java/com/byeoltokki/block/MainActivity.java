@@ -16,11 +16,22 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import java.io.File;
 import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private RewardedAd rewarded;
+    private volatile boolean adReady;
+    private boolean adLoading;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,10 +68,52 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+
+        // 전체 이용가 광고만 받는다
+        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build());
+        MobileAds.initialize(this, status -> {});
+        loadAd();
+    }
+
+    private void loadAd() {
+        if (adLoading || rewarded != null) return;
+        adLoading = true;
+        RewardedAd.load(this, getString(R.string.admob_rewarded_id), new AdRequest.Builder().build(),
+                new RewardedAdLoadCallback() {
+                    @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; adReady = true; adLoading = false; }
+                    @Override public void onAdFailedToLoad(LoadAdError error) { adLoading = false; }
+                });
+    }
+
+    // 끝까지 본 경우에만 게임에 보상을 알려 준다
+    private void showAd(String kind) {
+        if (rewarded == null) return;
+        RewardedAd ad = rewarded;
+        rewarded = null;
+        adReady = false;
+        final boolean[] earned = {false};
+        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override public void onAdDismissedFullScreenContent() {
+                if (earned[0]) web.evaluateJavascript("window.adReward('" + kind + "')", null);
+                loadAd();
+            }
+            @Override public void onAdFailedToShowFullScreenContent(AdError error) { loadAd(); }
+        });
+        ad.show(this, reward -> earned[0] = true);
     }
 
     // 웹뷰에서 안 되는 공유와 복사를 앱이 대신 한다
     private class Bridge {
+        @JavascriptInterface
+        public boolean adReady() { return adReady; }
+
+        @JavascriptInterface
+        public void showAd(String kind) {
+            // 정해진 두 가지 보상만 받는다
+            if ("try".equals(kind) || "turns".equals(kind)) runOnUiThread(() -> MainActivity.this.showAd(kind));
+        }
+
         @JavascriptInterface
         public void shareText(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
@@ -92,15 +145,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        // pauseTimers()는 광고 화면까지 멈추므로 쓰지 않는다. 소리만 멈춘다
+        web.evaluateJavascript("window.appPause && window.appPause()", null);
         web.onPause();
-        web.pauseTimers();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
-        web.resumeTimers();
+        web.evaluateJavascript("window.appResume && window.appResume()", null);
+        loadAd();
     }
 
     // 뒤로 가기: 게임 중이면 첫 화면으로, 첫 화면이면 앱을 닫는다

@@ -132,7 +132,9 @@ const persist = () => { if (game && !game.practice) store('starblock.today', gam
 // 정식 도전은 하루 3번, 그중 최고 기록을 인증한다
 const TRIES = 3, GIFT_AT = 3;
 // 정식 도전에서 GIFT_AT단계를 성공하면 그날 기회가 1번 늘어난다
-const maxTries = () => TRIES + (record.giftDay === today() ? 1 : 0);
+const maxTries = () => TRIES + (record.giftDay === today() ? 1 : 0) + (record.adDay === today() ? 1 : 0);
+// 보상형 광고는 앱에서만. 웹에서는 버튼이 보이지 않는다
+const adReady = () => !!window.Android?.adReady?.();
 const clearedOf = g => (g.stage || 1) - 1;
 const rankOf = g => clearedOf(g) * 1e9 + g.stars * 1e7 + g.score;
 const headline = g => clearedOf(g) ? `${clearedOf(g)}단계 성공` : `1단계 별 ${g.stars}/${STARS}`;
@@ -152,8 +154,11 @@ function tone(f, to, len, type = 'triangle', vol = .1, delay = 0) {
 // 잔잔한 배경 멜로디
 const TUNE = [523, 0, 659, 0, 784, 659, 0, 587, 0, 698, 0, 880, 784, 0, 659, 0];
 let beat = 0;
+let appPaused = false;
+window.appPause = () => { appPaused = true; audio?.suspend(); };
+window.appResume = () => { appPaused = false; audio?.resume(); };
 setInterval(() => {
-  if (state !== 'play' || document.hidden) return;
+  if (state !== 'play' || document.hidden || appPaused) return;
   const f = TUNE[beat++ % TUNE.length];
   if (f) tone(f, f, .5, 'sine', .022);
   if (beat % 8 === 1) tone(f / 4 || 131, f / 4 || 131, 1.2, 'triangle', .025);
@@ -563,7 +568,8 @@ function drawPlay() {
   }
   const need = game.swaps > 0 && stuck() && state === 'play';
   button(105, 596, 150, 34, game.swaps ? (need && Math.sin(performance.now() / 150) > 0 ? '#e8590c' : '#3a4486') : '#2a2e4a', game.swaps ? '🔄 블록 바꾸기 1번' : '바꾸기 사용함', game.swaps ? '#fff' : '#748ffc', useSwap, 13);
-  button(8, 596, 90, 34, game.turns ? '#3a4486' : '#2a2e4a', `↻ 돌리기 ${game.turns}`, game.turns ? '#fff' : '#748ffc', () => say(game.turns ? '아래 블록을 톡 누르면 돌아가요 ↻' : '돌리기를 다 썼어요. 다음 단계에서 다시 3번!'), 13);
+  if (!game.turns && game.adStage !== game.stage && adReady()) button(8, 596, 90, 34, '#c2457a', '📺 돌리기+3', '#fff', () => Android.showAd('turns'), 12);
+  else button(8, 596, 90, 34, game.turns ? '#3a4486' : '#2a2e4a', `↻ 돌리기 ${game.turns}`, game.turns ? '#fff' : '#748ffc', () => say(game.turns ? '아래 블록을 톡 누르면 돌아가요 ↻' : '돌리기를 다 썼어요. 다음 단계에서 다시 3번!'), 13);
   if (d) for (const [r, c] of d.p.cells) cell(d.left + c * CELL, d.top + r * CELL, CELL, {color: d.p.color});
 
   // 처음 하는 사람에게는 손가락으로 끄는 방법을 보여 준다
@@ -617,7 +623,9 @@ function drawResult() {
   button(40, 434, 280, 56, '#ffb347', game.practice ? '📸 인증 카드 공유·저장' : '📸 오늘 최고 기록 인증', '#3a2100', shareImage);
   button(40, 504, 280, 48, '#3a4486', '글자로 복사하기', '#fff', copyText, 16);
   button(40, 566, 134, 46, '#3a4486', '홈', '#fff', () => { state = 'home'; }, 16);
-  button(186, 566, 134, 46, left ? '#2b8a3e' : '#3a4486', left ? `다시 도전 (${left})` : '연습 판', '#fff', () => left ? offerRetry() : start(true), 16);
+  // 기회를 다 쓴 날에는 광고를 보고 하루 1번 더 도전할 수 있다
+  if (!game.practice && !left && record.adDay !== today() && adReady()) button(186, 566, 134, 46, '#c2457a', '📺 광고 보고 +1번', '#fff', () => Android.showAd('try'), 14);
+  else button(186, 566, 134, 46, left ? '#2b8a3e' : '#3a4486', left ? `다시 도전 (${left})` : '연습 판', '#fff', () => left ? offerRetry() : start(true), 16);
 }
 function drawRetry() {
   muteButton();
@@ -723,6 +731,15 @@ async function copyText() {
   try { await navigator.clipboard.writeText(shareText()); say('복사했어요! 붙여넣기 하세요'); }
   catch { say('복사가 안 돼요. 카드를 저장해 주세요'); }
 }
+
+// 광고를 끝까지 보면 앱이 불러 준다
+window.adReward = kind => {
+  if (kind === 'turns' && state === 'play') {
+    game.turns = TURNS; game.adStage = game.stage; say('↻ 돌리기 3개를 채웠어요!'); persist();
+  } else if (kind === 'try' && state === 'result' && record.adDay !== today()) {
+    record.adDay = today(); save(); game = official() || game; offerRetry();
+  }
+};
 
 // 안드로이드 뒤로 가기. 첫 화면이 아니면 첫 화면으로 돌아간다
 window.appBack = () => { if (state === 'home') return false; drag = null; state = 'home'; return true; };
