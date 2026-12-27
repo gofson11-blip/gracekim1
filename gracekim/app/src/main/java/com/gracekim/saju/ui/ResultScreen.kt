@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,7 +59,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.gracekim.saju.ads.BannerAd
+import com.gracekim.saju.ads.rememberRewardedAd
+import com.gracekim.saju.data.UnlockStore
 import com.gracekim.saju.core.Detail
 import com.gracekim.saju.core.Element
 import com.gracekim.saju.core.Explain
@@ -797,6 +801,12 @@ private fun DaeunCard(chart: SajuChart) {
     val current = chart.daeunAt(age)
     val currentIndex = chart.daeun.indexOf(current).coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0))
+    val context = LocalContext.current
+    val unlockStore = remember { UnlockStore(context) }
+    val allKey = UnlockStore.allDaeun(personKeyOf(chart))
+    var allUnlocked by remember(allKey) { mutableStateOf(unlockStore.isUnlocked(allKey)) }
+    var selected by remember(chart) { mutableStateOf<Int?>(null) }
+    val rewardedAd = rememberRewardedAd()
     InfoCard(tr("🗓️ 대운 — 10년마다 바뀌는 인생의 계절", "🗓️ 10-Year Luck — the seasons of your life")) {
         Text(
             tr("대운은 10년 단위로 바뀌는 큰 운의 흐름이에요. 지금 내가 어떤 계절을 지나고 있는지, 다음엔 어떤 계절이 오는지 보여 드려요.", "10-year luck (Daeun) is the big flow of fortune that changes every decade. See which season you're in now and which comes next."),
@@ -808,10 +818,16 @@ private fun DaeunCard(chart: SajuChart) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(chart.daeun) { period ->
+            items(chart.daeun.size) { index ->
+                val period = chart.daeun[index]
                 val isNow = period == current
                 val god = TenGod.of(chart.dayMaster, period.pillar.stem)
                 Card(
+                    modifier = Modifier
+                        .then(
+                            if (selected == index) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier,
+                        )
+                        .clickable(enabled = allUnlocked) { selected = if (selected == index) null else index },
                     colors = CardDefaults.cardColors(
                         containerColor = if (isNow) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surface,
                     ),
@@ -854,6 +870,41 @@ private fun DaeunCard(chart: SajuChart) {
                 )
             }
         }
+        if (allUnlocked) {
+            val sel = selected?.let { chart.daeun.getOrNull(it) }
+            if (sel == null) {
+                Text(
+                    tr("👆 위의 대운 카드를 누르면 그 10년의 풀이를 볼 수 있어요.", "👆 Tap any card above to read that decade."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                val selGod = TenGod.of(chart.dayMaster, sel.pillar.stem)
+                val selAreas = Detail.daeunAreas(selGod)
+                LifeLine(
+                    "🔎",
+                    tr("${sel.pillar.korean}(${sel.pillar.hanja}) 대운 · ${sel.startAge}~${sel.startAge + 9}세", "${sel.pillar.label} (${sel.pillar.hanja}) · ages ${sel.startAge}–${sel.startAge + 9}"),
+                    Explain.daeunMeaning(selGod),
+                )
+                Column(Modifier.padding(start = 30.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(tr("💼 일: ${selAreas.work}", "💼 Work: ${selAreas.work}"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("💰 재물: ${selAreas.money}", "💰 Money: ${selAreas.money}"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("💕 인연: ${selAreas.love}", "💕 Love: ${selAreas.love}"), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        } else {
+            OutlinedButton(
+                onClick = {
+                    rewardedAd.show {
+                        unlockStore.unlock(allKey)
+                        allUnlocked = true
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(tr("▶ 광고 보고 지나온·앞으로의 대운 모두 풀어 보기", "▶ Watch an ad to read every decade, past and future"))
+            }
+        }
     }
 }
 
@@ -877,6 +928,11 @@ private fun YearReportCard(chart: SajuChart) {
     var showAllMonths by rememberSaveable { mutableStateOf(false) }
     val age = year - chart.solarDate.year + 1
     val report = remember(chart, year) { YearReport.build(chart, year, age) }
+    val context = LocalContext.current
+    val unlockStore = remember { UnlockStore(context) }
+    val monthsKey = UnlockStore.yearMonths(personKeyOf(chart), year)
+    var monthsUnlocked by remember(monthsKey) { mutableStateOf(unlockStore.isUnlocked(monthsKey)) }
+    val rewardedAd = rememberRewardedAd()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -944,10 +1000,25 @@ private fun YearReportCard(chart: SajuChart) {
                     report.cautionMonths.forEach { m -> MonthLine(m, highlight = false) }
                 }
             }
-            TextButton(onClick = { showAllMonths = !showAllMonths }) {
-                Text(if (showAllMonths) tr("12개월 운세 접기 ▲", "Hide 12 months ▲") else tr("📅 12개월 운세 모두 보기 ▼", "📅 Show all 12 months ▼"))
+            if (monthsUnlocked) {
+                TextButton(onClick = { showAllMonths = !showAllMonths }) {
+                    Text(if (showAllMonths) tr("12개월 운세 접기 ▲", "Hide 12 months ▲") else tr("📅 12개월 운세 모두 보기 ▼", "📅 Show all 12 months ▼"))
+                }
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        rewardedAd.show {
+                            unlockStore.unlock(monthsKey)
+                            monthsUnlocked = true
+                            showAllMonths = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(tr("▶ 광고 보고 12개월 운세 모두 보기", "▶ Watch an ad to see all 12 months"))
+                }
             }
-            if (showAllMonths) {
+            if (monthsUnlocked && showAllMonths) {
                 Text(
                     tr("사주에서 한 해는 입춘(2월 4일경)에 시작하고, 매달은 절기(4~8일경)에 바뀌어요.", "In saju, the year starts at Ipchun (around Feb 4), and each month changes at a solar term (around the 4th–8th)."),
                     style = MaterialTheme.typography.bodySmall,
