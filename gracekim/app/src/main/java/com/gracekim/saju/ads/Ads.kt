@@ -3,6 +3,9 @@ package com.gracekim.saju.ads
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
@@ -32,7 +35,12 @@ object Ads {
         if (initialized) return
         initialized = true
         val appContext = context.applicationContext
-        Thread { MobileAds.initialize(appContext) {} }.start()
+        Thread {
+            MobileAds.initialize(appContext) {
+                // 초기화가 끝나면 보상형 광고를 미리 불러 둡니다.
+                RewardedAds.load(appContext)
+            }
+        }.start()
     }
 }
 
@@ -55,49 +63,81 @@ fun BannerAd(modifier: Modifier = Modifier) {
     )
 }
 
-/** 보상형 광고: 끝까지 보면 [show] 의 onReward 가 호출됩니다. */
-class RewardedAdController(private val context: Context) {
+/**
+ * 보상형 광고 (앱 전체에서 하나를 공유).
+ * 앱 시작 때 미리 불러 두고, 한 번 보여 준 뒤에는 바로 다음 광고를 불러 둡니다.
+ */
+object RewardedAds {
+    private const val WAIT_MS = 5_000L
+
+    private val main = Handler(Looper.getMainLooper())
+    private var appContext: Context? = null
     private var ad: RewardedAd? = null
     private var loading = false
 
-    fun load() {
-        if (ad != null || loading) return
-        loading = true
-        RewardedAd.load(
-            context,
-            BuildConfig.ADMOB_REWARDED_ID,
-            AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(loaded: RewardedAd) {
-                    ad = loaded
-                    loading = false
-                }
+    /** 광고를 기다리는 중인 요청 (광고가 늦게 오면 이 요청에 보여 줍니다) */
+    private var waiting: Pair<Activity, () -> Unit>? = null
+    private val giveUp = Runnable {
+        val w = waiting ?: return@Runnable
+        waiting = null
+        w.second()
+    }
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    ad = null
-                    loading = false
-                }
-            },
-        )
+    fun load(context: Context) {
+        main.post {
+            appContext = context.applicationContext
+            if (ad != null || loading) return@post
+            loading = true
+            RewardedAd.load(
+                context.applicationContext,
+                BuildConfig.ADMOB_REWARDED_ID,
+                AdRequest.Builder().build(),
+                object : RewardedAdLoadCallback() {
+                    override fun onAdLoaded(loaded: RewardedAd) {
+                        ad = loaded
+                        loading = false
+                        val w = waiting
+                        if (w != null) {
+                            waiting = null
+                            main.removeCallbacks(giveUp)
+                            show(w.first, w.second)
+                        }
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        ad = null
+                        loading = false
+                        val w = waiting
+                        if (w != null) {
+                            waiting = null
+                            main.removeCallbacks(giveUp)
+                            w.second()
+                        }
+                    }
+                },
+            )
+        }
     }
 
     /**
-     * 광고를 보여 줍니다. 광고가 준비되지 않았거나(인터넷 없음 등) 표시에 실패하면
-     * 사용자가 막히지 않도록 바로 보상을 줍니다.
+     * 광고를 보여 줍니다. 아직 불러오는 중이면 최대 5초 기다립니다.
+     * 광고를 받을 수 없으면(인터넷 없음 등) 사용자가 막히지 않도록 바로 보상을 줍니다.
      */
-    fun show(onReward: () -> Unit) {
-        val activity = context.findActivity()
+    fun show(activity: Activity, onReward: () -> Unit) {
         val current = ad
-        if (current == null || activity == null) {
-            onReward()
-            load()
+        if (current == null) {
+            if (waiting != null) return // 이미 기다리는 중 (버튼 연타)
+            waiting = activity to onReward
+            Toast.makeText(activity, if (com.gracekim.saju.core.I18n.isEn) "Loading the ad…" else "광고를 불러오는 중이에요…", Toast.LENGTH_SHORT).show()
+            main.postDelayed(giveUp, WAIT_MS)
+            load(activity)
             return
         }
         ad = null
         var rewarded = false
         current.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
-                load()
+                load(activity)
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
@@ -105,7 +145,7 @@ class RewardedAdController(private val context: Context) {
                     rewarded = true
                     onReward()
                 }
-                load()
+                load(activity)
             }
         }
         current.show(activity) {
@@ -114,6 +154,20 @@ class RewardedAdController(private val context: Context) {
                 onReward()
             }
         }
+    }
+}
+
+/** 화면에서 쓰는 보상형 광고 손잡이: 끝까지 보면 [show] 의 onReward 가 호출됩니다. */
+class RewardedAdController(private val context: Context) {
+    fun load() = RewardedAds.load(context)
+
+    fun show(onReward: () -> Unit) {
+        val activity = context.findActivity()
+        if (activity == null) {
+            onReward()
+            return
+        }
+        RewardedAds.show(activity, onReward)
     }
 }
 
