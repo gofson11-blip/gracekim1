@@ -336,6 +336,14 @@ object Detail {
     fun sajuYearOf(date: LocalDate): Int =
         if (date.monthValue == 1 || (date.monthValue == 2 && date.dayOfMonth < 4)) date.year - 1 else date.year
 
+    /**
+     * 화면에 보여 줄 신년운세 연도 (달력 기준).
+     * 1~10월은 올해, 11~12월은 다가오는 새해를 먼저 보여 줍니다.
+     * 운세 내용은 입춘 기준으로 계산되지만, 사용자는 1월 1일부터 새해로 여기므로 버튼은 달력을 따릅니다.
+     */
+    fun fortuneYearOf(date: LocalDate): Int =
+        if (date.monthValue >= 11) date.year + 1 else date.year
+
     // ── 대운 분야별 ───────────────────────────────────────
     data class DaeunAreas(val work: String, val money: String, val love: String)
 

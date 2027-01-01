@@ -232,8 +232,8 @@ private fun CardFace(d: Tarot.Draw, modifier: Modifier) {
 @Composable
 fun ZodiacSection(chart: SajuChart) {
     val today = LocalDate.now()
-    val baseYear = Detail.sajuYearOf(today)
-    val nextYear = baseYear + 1
+    // 달력 기준: 1~10월은 올해, 11~12월은 다가오는 새해의 띠별 운세
+    val nextYear = Detail.fortuneYearOf(today)
     // 0 = 오늘, 그 외 = 연도
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val list = remember(mode, today) { if (mode == 0) Zodiac.daily(today) else Zodiac.yearly(mode) }

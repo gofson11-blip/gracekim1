@@ -922,9 +922,10 @@ private fun PillarText(p: Pillar, onHighlight: Boolean) {
 @Composable
 private fun YearReportCard(chart: SajuChart) {
     val today = LocalDate.now()
-    val baseYear = Detail.sajuYearOf(today)
+    // 버튼은 달력 기준으로 「올해 / 내년」을 보여 줍니다. (1월 1일부터 새해)
+    val baseYear = today.year
     // 11월부터는 다음 해 신년운세를 먼저 보여 줍니다.
-    var year by rememberSaveable { mutableIntStateOf(if (today.monthValue >= 11) baseYear + 1 else baseYear) }
+    var year by rememberSaveable { mutableIntStateOf(Detail.fortuneYearOf(today)) }
     var showAllMonths by rememberSaveable { mutableStateOf(false) }
     val age = year - chart.solarDate.year + 1
     val report = remember(chart, year) { YearReport.build(chart, year, age) }

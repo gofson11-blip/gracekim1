@@ -29,6 +29,15 @@ class DetailTest {
     }
 
     @Test
+    fun `신년운세 연도는 달력 기준, 11월부터 새해`() {
+        assertEquals(2027, Detail.fortuneYearOf(LocalDate.of(2027, 1, 1)))
+        assertEquals(2027, Detail.fortuneYearOf(LocalDate.of(2027, 2, 3)))
+        assertEquals(2027, Detail.fortuneYearOf(LocalDate.of(2027, 10, 31)))
+        assertEquals(2028, Detail.fortuneYearOf(LocalDate.of(2027, 11, 1)))
+        assertEquals(2028, Detail.fortuneYearOf(LocalDate.of(2027, 12, 31)))
+    }
+
+    @Test
     fun `궁합 상세`() {
         val r = CompatibilityDetail.analyze(chart(1995, 3, 15, 14), chart(1992, 12, 10, 9, Gender.MALE))
         assertEquals(4, r.categories.size)
