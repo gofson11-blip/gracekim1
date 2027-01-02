@@ -1,0 +1,11 @@
+{"gap": 3.2, "end_hold": 15.0,
+ "scenes": [
+  [1, null, "n_borrow"], [1, "앞으로", "n_bill"], [1, "그런데", "n_demand"], [1, "그리고", "s_sheet"], [1, "안녕하세요,", "s_desk"],
+  [2, null, "n_borrow"], [2, "카드값이", "thumb_base"], [2, "그러자", "n_borrow"], [2, "체크카드와", "thumb_base"], [2, "서연", "n_borrow"],
+  [3, null, "n_bill"], [3, "돌아온", "thumb_base"], [3, "주말", "n_demand"], [3, "그날", "s_client"], [3, "그런데", "s_ledger"],
+  [4, null, "s_receipts"], [4, "다음은", "s_sheet"], [4, "날짜와", "s_calc"], [4, "그럼", "s_ledger"], [4, "게다가", "s_phone"],
+  [5, null, "s_desk"], [5, "서연", "s_calc"], [5, "서연", "s_client"], [5, "주말,", "n_apology"], [5, "저도", "s_window"],
+  [6, null, "s_ledger"], [6, "열여덟", "s_sheet"], [6, "받는", "s_receipts"], [6, "저는", "s_calc"], [6, "시어머니는", "n_borrow"], [6, "고지서가", "n_demand"], [6, "세무서가", "n_pale"],
+  [7, null, "s_sheet"], [7, "그리고", "n_pale"], [7, "재희", "n_apology"], [7, "휴대폰을", "s_phone"], [7, "돌아오는", "s_sunset"],
+  [8, null, "s_window"], [8, "서연", "s_ledger"], [8, "여러분이라면,", "s_desk"]
+ ]}

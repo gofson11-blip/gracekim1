@@ -14,6 +14,8 @@ CUT = 40.45          # "…뒤집어 놓았습니다." 까지
 END = 3.5            # 엔드카드
 TITLE = ["구조조정으로 잘린 날", "메일은 왜 한 달 뒤 예약?"]
 SCENES = [(0.0, "s_box"), (11.6, "s_handover"), (18.75, "s_mail"), (26.5, "s_audit"), (34.6, "s_fired")]
+HOOK = None          # 첫 2초 그림 위에 크게 띄우는 대사 (없으면 생략)
+HOOK_T = 2.0
 EP = sys.argv[1] if len(sys.argv) > 1 else "pilot"
 END_Q = "그 메일에 뭐가 있었을까?"
 if EP == "ep2":
@@ -58,6 +60,13 @@ elif EP == "ep8":
     SCENES = [(0.0, "n_payapp"), (8.0, "n_receipt"), (27.0, "n_rage")]
     END_Q = "며느리는 정말 도둑이었을까?"
     L.EP_ASSETS = L.ROOT / "ep8" / "assets"
+elif EP == "ep9":
+    CUT = 32.0
+    TITLE = ["시누이에게 통장 빌려줬더니", "왜 세금 1,180만 원이 나한테?"]
+    SCENES = [(0.0, "n_borrow"), (8.3, "n_bill"), (19.4, "n_demand"), (25.7, "s_sheet"), (28.6, "s_ledger")]
+    END_Q = "통장 맨 아래, 그 이름은 누구?"
+    HOOK = ["\"언니, 통장", "하나만 빌려줘\""]
+    L.EP_ASSETS = L.ROOT / "ep9" / "assets"
 IW, IH = 1080, 608
 IY = 640
 
@@ -116,6 +125,23 @@ def caption(chunk, active, cache={}):
     return ov
 
 
+def hook_frame(im, lines, t):
+    """첫 HOOK_T초: 그림을 빠르게 당기고 대사를 크게 얹는다."""
+    z = 1.18 - 0.18 * min(1.0, t / 0.35)
+    if z > 1.001:
+        box = im.crop((0, IY, IW, IY + IH))
+        cw, ch = IW / z, IH / z
+        im.paste(box.resize((IW, IH), Image.BILINEAR, box=((IW - cw) / 2, (IH - ch) / 2, (IW + cw) / 2, (IH + ch) / 2)), (0, IY))
+    d = ImageDraw.Draw(im)
+    size = 150
+    while max(L.text_w(x, 900, size) for x in lines) > W - 90:
+        size -= 4
+    for i, x in enumerate(lines):
+        y = 1320 + i * int(size * 1.15)
+        L.draw_text(d, (W - L.text_w(x, 900, size)) / 2, y + size * 0.5, x, 900, size, L.YELLOW, stroke=10)
+    return im
+
+
 def endcard():
     im = Image.new("RGB", (W, H), (8, 8, 8))
     logo = Image.open(L.ASSETS / "branding" / "logo.webp").convert("RGB").resize((560, 560), Image.LANCZOS)
@@ -160,7 +186,9 @@ def main():
         while ci + 1 < len(chunks) and chunks[ci + 1][0][1] <= t:
             ci += 1
         c = chunks[ci]
-        if c[0][1] - 0.05 <= t <= c[-1][2] + 0.6:
+        if HOOK and t < HOOK_T:
+            im = hook_frame(im, HOOK, t)
+        elif c[0][1] - 0.05 <= t <= c[-1][2] + 0.6:
             act = max((k for k, w in enumerate(c) if w[1] <= t), default=0)
             im.alpha_composite(caption(c, act), (0, 1320))
         ff.stdin.write(im.convert("RGB").tobytes())

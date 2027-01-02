@@ -61,6 +61,16 @@ CLIPS = {
              ["도둑으로 몰린 며느리", "시어머니는 왜 울었나?"], "끝난 줄 알았던 그날 밤, 반전은?"),
     "e8_c": ("ep8", 6, "그리고", "이민지.", [(None, "n_contract"), ("그제야", "n_snatch"), ("어젯밤", "n_alert")],
              ["같은 날 2,400만 원이 통째로", "왜 아들 계좌로 갔나?"], "남편은 왜 아내 이름으로?"),
+    "e9_a": ("ep9", 5, "주말,", "알았습니다.", [(None, "n_demand"), ("재희", "n_apology"), ("서연", "s_ledger")],
+             ["세금 떠넘긴 시누이의 사과", "왜 끝난 게 아니었나?"], "그날 밤, 장부에서 나온 한 줄은?"),
+    "e9_b": ("ep9", 6, "그런데", "확인했습니다.", [(None, "s_desk"), ("열여덟", "s_sheet"), ("체크카드가", "s_calc"), ("받는", "s_ledger")],
+             ["며느리 통장에서 18개월째", "왜 매달 50만 원이 빠졌나?"], "받는 사람은 누구였을까?"),
+}
+
+# 첫 2초에 크게 띄우는 대사 (없으면 생략)
+HOOKS = {
+    "e9_a": ["증거 한 장 들고", "시댁 식탁에"],
+    "e9_b": ["매달 25일", "50만 원 자동이체"],
 }
 
 
@@ -112,7 +122,9 @@ def render(name):
         while ci + 1 < len(chunks) and chunks[ci + 1][0][1] <= t:
             ci += 1
         c = chunks[ci]
-        if c[0][1] - 0.05 <= t <= c[-1][2] + 0.6:
+        if name in HOOKS and t < R.HOOK_T:
+            im = R.hook_frame(im, HOOKS[name], t)
+        elif c[0][1] - 0.05 <= t <= c[-1][2] + 0.6:
             act = max((k for k, w in enumerate(c) if w[1] <= t), default=0)
             im.alpha_composite(R.caption(c, act), (0, 1320))
         ff.stdin.write(im.convert("RGB").tobytes())

@@ -1,0 +1,3 @@
+file '/home/user/gracekim1/gracekim/storytoon/ep9/dialog/s1_0.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep9/dialog/sil.wav'
+file '/home/user/gracekim1/gracekim/storytoon/ep9/dialog/s1_1.wav'
