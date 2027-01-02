@@ -155,6 +155,16 @@ EPISODES = {
         "scenes": [(0.0,"ep19_4_alley.png",None),(6.56,"ep19_1_band.png","1  슬기로운 의사생활 (2020) · tvN 드라마"),(15.84,"ep19_2_village.png","2  갯마을 차차차 (2021) · tvN 드라마"),(24.88,"ep19_3_street.png","3  나의 아저씨 (2018) · tvN 드라마"),(34.12,"ep19_4_alley.png",None)]},
     "ep20": {"audio": "ep20_narration.mp3", "title": ["크리스마스에 보는", "한국영화 3편"],
         "scenes": [(0.0,"ep20_1_alley.png",None),(5.12,"ep20_2_otaru.png","1  윤희에게 (2019) · 임대형"),(14.72,"ep20_3_hotel.png","2  해피 뉴 이어 (2021) · 곽재용"),(24.48,"ep20_4_whisky.png","3  소공녀 (2018) · 전고운"),(36.16,"ep20_1_alley.png",None)]},
+    "ep21": {"audio": "ep21_narration.mp3", "title": ["기생충에서 '냄새'가", "진짜 무서운 이유"],
+        "scenes": [(0.0,"ep21_car_backseat.png",None),(8.72,"ep21_subway_crowd.png",None),(15.35,"ep1_2_mansion.png",None),(25.35,"ep21_garden_party.png",None),(33.0,"ep1_5_split.png",None),(37.14,"ep21_intro_window.png",None)]},
+    "ep22": {"audio": "ep22_narration.mp3", "title": ["1987, 연희의 질문에", "영화가 내놓은 대답"],
+        "scenes": [(0.0,"ep22_1_campus.png",None),(14.57,"ep22_2_alley.png",None),(20.47,"ep22_1_campus.png",None),(27.76,"ep22_3_crowd.png",None)]},
+    "ep23": {"audio": "ep23_narration.mp3", "title": ["박하사탕이 시간을", "거꾸로 가는 이유"],
+        "scenes": [(0.0,"ep23_1_bridge.png",None),(8.33,"ep23_2_rails.png",None),(22.31,"ep22_2_alley.png",None),(32.73,"ep23_1_bridge.png",None),(34.63,"ep23_3_picnic.png",None)]},
+    "ep24": {"audio": "ep24_narration.mp3", "title": ["국제시장 봤다면", "꼭 봐야 할 가족 영화 3편"],
+        "scenes": [(0.0,"ep24_1_photo.png",None),(6.03,"ep24_2_cell.png","1  7번방의 선물 (2013) · 이환경"),(15.52,"ep24_3_mirror.png","2  수상한 그녀 (2014) · 황동혁"),(26.21,"ep24_4_car.png","3  인생은 아름다워 (2022) · 최국희"),(35.84,"ep24_1_photo.png",None)]},
+    "ep25": {"audio": "ep25_narration.mp3", "title": ["시그널 무전이", "11시 23분에 울리는 이유"],
+        "scenes": [(0.0,"ep25_1_radio.png",None),(16.64,"ep25_2_stairs.png",None),(28.15,"ep25_1_radio.png",None),(34.3,"ep25_2_stairs.png",None),(37.14,"ep25_1_radio.png",None)]},
 }
 
 
@@ -269,6 +279,11 @@ V2 = {
     "ep18": (["괴물 매점 설정,", "실제 사건에서 나왔습니다"], ["응팔처럼 따뜻한", "힐링 드라마 3편"]),
     "ep19": (["응팔처럼 따뜻한", "힐링 드라마 3편"], ["영화 속 숨은 의미,", "1분이면 충분합니다"]),
     "ep20": (["크리스마스 밤,", "이 3편이면 충분합니다"], ["8월인데 왜", "'크리스마스'일까"]),
+    "ep21": (["박 사장이 코를 막은 순간,", "선이 무너졌습니다"], ["1987,", "\"그런다고 세상이 바뀌어요?\""]),
+    "ep22": (["\"그런다고 세상이 바뀌어요?\"", "이 질문의 답"], ["\"나 다시 돌아갈래\",", "박하사탕의 비밀"]),
+    "ep23": (["\"나 다시 돌아갈래\"", "영화는 정말 돌아갑니다"], ["국제시장 봤다면", "이 가족 영화 3편"]),
+    "ep24": (["국제시장에 울었다면", "이 3편도 꼭 보세요"], ["시그널 무전은 왜", "늘 11시 23분일까"]),
+    "ep25": (["시그널 무전,", "왜 하필 11시 23분일까"], ["8월인데 왜", "'크리스마스'일까"]),
 }
 END_SEC, END_FADE = 2.0, 0.3
 
